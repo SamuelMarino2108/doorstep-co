@@ -20,6 +20,8 @@ const severeIssues = new Set(["Empty", "Unparseable", "RuralAddress"]);
 const batchErrorTexts = {
     EmptyFile: "El archivo está vacío.",
     MissingAddressColumn: "El archivo no tiene una columna DIRECCION en la primera fila.",
+    MissingLocalityColumn: "El archivo no tiene una columna LOCALIDAD en la primera fila.",
+    VerifiedFileUnavailable: "No se pudo leer o guardar la lista de verificadas. Si está abierta en Excel, ciérrala; si la editaste, revisa que todas las localidades existan.",
     UnreadableFile: "No se pudo abrir el archivo. ¿Es un Excel .xlsx válido?",
     UnsupportedFileType: "Solo se aceptan archivos .csv y .xlsx.",
     FileTooLarge: "El archivo supera el tamaño máximo de 10 MB.",
@@ -60,6 +62,23 @@ function hide(...elements) {
     elements.forEach((element) => { element.hidden = true; });
 }
 
+async function postJson(url, body) {
+    const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+        throw new Error(await errorText(response));
+    }
+    return response.json();
+}
+
+async function errorText(response) {
+    const problem = await response.json().catch(() => null);
+    return batchErrorTexts[problem?.code] ?? genericError;
+}
+
 /* Single address */
 
 const singleForm = $("single-form");
@@ -69,15 +88,13 @@ singleForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     hide($("single-error"));
     try {
-        const response = await fetch("normalize", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ address: addressInput.value }),
-        });
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-        renderResult(await response.json());
+        const address = addressInput.value;
+        const [result, locality] = await Promise.all([
+            postJson("normalize", { address }),
+            postJson("localities", { address }),
+        ]);
+        renderResult(result);
+        renderLocality(locality);
     } catch {
         hide($("single-result"));
         show($("single-error"), genericError);
@@ -138,6 +155,13 @@ function renderResult(result) {
     $("single-result").hidden = false;
 }
 
+function renderLocality({ correction, alert }) {
+    const name = document.createElement("strong");
+    name.textContent = correction ?? "sin asignar";
+    $("locality").replaceChildren("Localidad: ", name, alert ? ` · ${alert}` : "");
+    $("locality").hidden = false;
+}
+
 function componentsOf(address) {
     if (!address) {
         return [];
@@ -173,6 +197,13 @@ const fileInput = $("file");
 const processButton = $("process");
 let selectedFile = null;
 let downloadUrl = null;
+let batchUrl = "localities/batch";
+
+document.querySelectorAll("[name=mode]").forEach((option) => option.addEventListener("change", () => {
+    batchUrl = `${option.value}/batch`;
+    document.querySelectorAll("[data-mode]").forEach((hint) => { hint.hidden = hint.dataset.mode !== option.value; });
+    hide($("batch-status"), $("batch-error"));
+}));
 
 function selectFile(file) {
     selectedFile = file ?? null;
@@ -218,10 +249,9 @@ processButton.addEventListener("click", async () => {
     try {
         const form = new FormData();
         form.append("file", selectedFile);
-        const response = await fetch("normalize/batch", { method: "POST", body: form });
+        const response = await fetch(batchUrl, { method: "POST", body: form });
         if (!response.ok) {
-            const problem = await response.json().catch(() => null);
-            show($("batch-error"), batchErrorTexts[problem?.code] ?? genericError);
+            show($("batch-error"), await errorText(response));
             return;
         }
 
@@ -266,3 +296,127 @@ function download(url, fileName) {
     link.click();
     link.remove();
 }
+
+/* Verified addresses: only where the server keeps the list, never on the public demo */
+
+const localities = [
+    "USAQUEN", "CHAPINERO", "SANTA FE", "SAN CRISTOBAL", "USME", "TUNJUELITO", "BOSA", "KENNEDY", "FONTIBON",
+    "ENGATIVA", "SUBA", "BARRIOS UNIDOS", "TEUSAQUILLO", "LOS MARTIRES", "ANTONIO NARINO", "PUENTE ARANDA",
+    "CANDELARIA", "RAFAEL URIBE URIBE", "CIUDAD BOLIVAR", "SUMAPAZ",
+];
+
+const skipReasonTexts = {
+    PendingAlert: "todavía tiene una alerta",
+    UnknownLocality: "no tiene una localidad conocida",
+    ConflictingLocalities: "aparece con localidades distintas",
+};
+
+const maxDetails = 50;
+let sendVerified = null;
+
+function closePreview() {
+    sendVerified = null;
+    $("verified-file").value = "";
+    hide($("verified-preview"));
+}
+
+async function previewVerified(send) {
+    closePreview();
+    hide($("verified-status"), $("verified-error"));
+    try {
+        const summary = await send(false);
+        const toSave = summary.added.length + summary.changed.length;
+        $("verified-summary").textContent = `${summary.added.length} nuevas, ${summary.changed.length} cambian, `
+            + `${summary.unchangedCount} ya estaban y ${summary.skipped.length} se omiten.`;
+        const details = [
+            ...summary.changed.map((change) => `${change.address}: ${change.from} → ${change.to}`),
+            ...summary.skipped.map((row) => `Se omite ${row.address}: ${skipReasonTexts[row.reason] ?? row.reason}.`),
+        ];
+        const shown = details.slice(0, maxDetails);
+        if (details.length > shown.length) {
+            shown.push(`Y ${details.length - shown.length} más.`);
+        }
+        $("verified-details").replaceChildren(...shown.map(listItem));
+        $("verified-confirm").disabled = toSave === 0;
+        $("verified-preview").hidden = false;
+        sendVerified = send;
+    } catch (error) {
+        show($("verified-error"), error instanceof TypeError ? genericError : error.message);
+    }
+}
+
+function listItem(text) {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+}
+
+$("verified-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const entry = { address: $("verified-address").value, locality: $("verified-locality").value };
+    previewVerified((confirm) => postJson(`verified-addresses?confirm=${confirm}`, entry));
+});
+
+$("verified-file").addEventListener("change", () => {
+    const file = $("verified-file").files[0];
+    if (!file) {
+        return;
+    }
+    previewVerified(async (confirm) => {
+        const form = new FormData();
+        form.append("file", file);
+        const response = await fetch(`verified-addresses/batch?confirm=${confirm}`, { method: "POST", body: form });
+        if (!response.ok) {
+            throw new Error(await errorText(response));
+        }
+        return response.json();
+    });
+});
+
+$("verified-confirm").addEventListener("click", async () => {
+    const send = sendVerified;
+    if (!send) {
+        return;
+    }
+    closePreview();
+    try {
+        const summary = await send(true);
+        show($("verified-status"), `Listo. Se guardaron ${summary.added.length + summary.changed.length}.`);
+        $("verified-form").reset();
+        await searchVerified();
+    } catch (error) {
+        show($("verified-error"), error instanceof TypeError ? genericError : error.message);
+    }
+});
+
+$("verified-cancel").addEventListener("click", closePreview);
+
+async function searchVerified() {
+    const response = await fetch(`verified-addresses?search=${encodeURIComponent($("verified-search").value)}`);
+    if (!response.ok) {
+        show($("verified-error"), await errorText(response));
+        return;
+    }
+    const found = await response.json();
+    $("verified-results").replaceChildren(...(found.length > 0
+        ? found.map((entry) => listItem(`${entry.address} · ${entry.locality}`))
+        : [listItem("No hay direcciones para mostrar.")]));
+}
+
+$("verified-search-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    hide($("verified-error"));
+    searchVerified();
+});
+
+async function showVerifiedIfEnabled() {
+    const response = await fetch("features");
+    if (!response.ok || !(await response.json()).verifiedAddresses) {
+        return;
+    }
+    $("verified-locality").append(...localities.map((name) => new Option(name, name)));
+    $("verified").hidden = false;
+    await searchVerified();
+}
+
+showVerifiedIfEnabled().catch(() => {});

@@ -11,6 +11,9 @@ public enum BatchError
     /// <summary>The header row has no DIRECCION column.</summary>
     MissingAddressColumn,
 
+    /// <summary>The header row has no LOCALIDAD column.</summary>
+    MissingLocalityColumn,
+
     /// <summary>The file could not be opened as a spreadsheet.</summary>
     UnreadableFile,
 

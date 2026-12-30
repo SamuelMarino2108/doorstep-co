@@ -40,12 +40,29 @@ internal static class NamedAvenues
 
             ["esperanza"] = (RoadType.AvenidaCalle, new RoadNumber(24)),
             ["la esperanza"] = (RoadType.AvenidaCalle, new RoadNumber(24)),
+
+            ["ciudad de cali"] = (RoadType.AvenidaCarrera, new RoadNumber(86)),
         };
 
+    private static readonly Dictionary<string, (RoadType RoadType, RoadNumber Road)> _autopistas =
+        new(StringComparer.Ordinal)
+        {
+            ["norte"] = (RoadType.AvenidaCarrera, new RoadNumber(45)),
+        };
+
+    /// <summary>
+    /// Finds the standard road of an avenida or autopista written by name, e.g. "norte" in "Autopista Norte".
+    /// </summary>
     public static bool TryGetRoad(
-        string name, out RoadType roadType, [NotNullWhen(true)] out RoadNumber? road)
+        RoadType writtenType, string name, out RoadType roadType, [NotNullWhen(true)] out RoadNumber? road)
     {
-        if (_avenues.TryGetValue(name, out var avenue))
+        var names = writtenType switch
+        {
+            RoadType.Avenida => _avenues,
+            RoadType.Autopista => _autopistas,
+            _ => null,
+        };
+        if (names is not null && names.TryGetValue(name, out var avenue))
         {
             (roadType, road) = avenue;
             return true;

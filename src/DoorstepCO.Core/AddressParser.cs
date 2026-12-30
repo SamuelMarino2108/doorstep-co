@@ -6,7 +6,7 @@ using DoorstepCO.Core.Parsing;
 namespace DoorstepCO.Core;
 
 /// <summary>
-/// Parses free-text Colombian addresses into structured components.
+/// Parses free-text Bogotá addresses into structured components.
 /// </summary>
 public static class AddressParser
 {
@@ -35,7 +35,7 @@ public static class AddressParser
     /// </summary>
     internal static ParseOutcome? Parse(string input)
     {
-        var tokens = AddressTokenizer.Tokenize(input);
+        var tokens = AddressTokenizer.Tokenize(input, out var afterComma);
         var position = 0;
 
         var quadrants = new List<(Quadrant Quadrant, bool WrittenOnRoad)>();
@@ -48,7 +48,8 @@ public static class AddressParser
         }
 
         ReadQuadrants(tokens, ref position, writtenOnRoad: true, quadrants);
-        SkipIf(tokens, ref position, PlateSeparatorKeywords.IsPlateSeparator);
+        SkipIf(tokens, ref position, token =>
+            PlateSeparatorKeywords.IsPlateSeparator(token) || token == AddressTokenizer.Dash);
 
         if (!TryReadRoadNumber(tokens, ref position, out var cross))
         {
@@ -58,7 +59,7 @@ public static class AddressParser
         ReadQuadrants(tokens, ref position, writtenOnRoad: false, quadrants);
         SkipIf(tokens, ref position, token => token == AddressTokenizer.Dash);
 
-        if (!TryReadNumber(tokens, ref position, out var plateNumber))
+        if (afterComma.Contains(position) || !TryReadNumber(tokens, ref position, out var plateNumber))
         {
             return null;
         }
@@ -81,7 +82,8 @@ public static class AddressParser
         {
             Complements = complements,
         };
-        return new ParseOutcome(address, unrecognizedText, misspelledRoadType);
+        return new ParseOutcome(
+            address, unrecognizedText, misspelledRoadType, string.Join(' ', tokens.Skip(stop)));
     }
 
     /// <summary>
@@ -182,7 +184,7 @@ public static class AddressParser
             return false;
         }
 
-        if (roadType != RoadType.Avenida || !NamedAvenues.TryGetRoad(name, out var namedType, out var namedRoad))
+        if (!NamedAvenues.TryGetRoad(roadType, name, out var namedType, out var namedRoad))
         {
             road = new RoadNumber(0, Name: name.ToUpperInvariant());
             return true;
@@ -306,7 +308,8 @@ public static class AddressParser
 
     private static string? ReadLetter(IReadOnlyList<string> tokens, ref int position)
     {
-        if (position < tokens.Count && RoadLetters.TryGetLetter(tokens[position], out var letter))
+        if (position < tokens.Count
+            && RoadLetters.TryGetLetter(tokens[position], out var letter, allowN: IsFollowedByNonNumber(tokens, position)))
         {
             position++;
             return letter;
@@ -314,6 +317,17 @@ public static class AddressParser
 
         return null;
     }
+
+    /// <summary>
+    /// Whether the next token is one that never follows a plate separator, so an "n" can only be a road letter:
+    /// "carrera 78n # 38-10", unlike "carrera 78 n 38-10".
+    /// </summary>
+    private static bool IsFollowedByNonNumber(IReadOnlyList<string> tokens, int position) =>
+        position + 1 < tokens.Count
+        && (tokens[position + 1] == AddressTokenizer.Dash
+            || PlateSeparatorKeywords.IsPlateSeparator(tokens[position + 1])
+            || BisKeywords.IsBis(tokens[position + 1])
+            || IsQuadrantWord(tokens[position + 1]));
 
     private static char? ReadBisLetter(IReadOnlyList<string> tokens, ref int position)
     {

@@ -25,6 +25,7 @@ internal static class RoadTypeKeywords
 
         ["diagonal"] = RoadType.Diagonal,
         ["diag"] = RoadType.Diagonal,
+        ["dig"] = RoadType.Diagonal,
         ["dg"] = RoadType.Diagonal,
         ["dgn"] = RoadType.Diagonal,
 

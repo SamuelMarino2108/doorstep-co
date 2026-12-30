@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using DoorstepCO.Core.Normalization;
 
 namespace DoorstepCO.Core.Parsing;
 
@@ -12,12 +13,20 @@ internal static class AddressTokenizer
     public const string NumberSign = "#";
     public const string Dash = "-";
 
+    private const char Comma = ',';
     private const char DegreeSign = '°';
     private const char OrdinalIndicator = 'º';
 
-    public static IReadOnlyList<string> Tokenize(string input)
+    public static IReadOnlyList<string> Tokenize(string input) => Tokenize(input, out _);
+
+    /// <summary>
+    /// Like <see cref="Tokenize(string)"/>, and also returns the positions of the tokens written right after a
+    /// comma: it separates parts of the address, so it never joins a crossing road to its plate number.
+    /// </summary>
+    public static IReadOnlyList<string> Tokenize(string input, out IReadOnlySet<int> afterComma)
     {
         var tokens = new List<string>();
+        var commas = new HashSet<int>();
         var current = new StringBuilder();
         var currentKind = CharKind.Separator;
 
@@ -30,6 +39,11 @@ internal static class AddressTokenizer
                 currentKind = kind;
             }
 
+            if (c == Comma)
+            {
+                commas.Add(tokens.Count);
+            }
+
             if (kind != CharKind.Separator)
             {
                 current.Append(c);
@@ -37,6 +51,7 @@ internal static class AddressTokenizer
         }
 
         Flush(current, tokens);
+        afterComma = commas;
         return tokens;
     }
 
@@ -70,10 +85,20 @@ internal static class AddressTokenizer
 
     private static void Flush(StringBuilder current, List<string> tokens)
     {
-        if (current.Length > 0)
+        if (current.Length == 0)
         {
-            tokens.Add(current.ToString());
-            current.Clear();
+            return;
+        }
+
+        var token = current.ToString();
+        current.Clear();
+        if (tokens.Count > 0 && char.IsAsciiDigit(tokens[^1][0]) && BisKeywords.TrySplit(token, out var parts))
+        {
+            tokens.AddRange(parts);
+        }
+        else
+        {
+            tokens.Add(token);
         }
     }
 

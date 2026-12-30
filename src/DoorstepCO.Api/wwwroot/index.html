@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Doorstep CO</title>
-    <meta name="description" content="Normaliza y valida direcciones colombianas antes de despachar.">
+    <meta name="description" content="Normaliza y valida direcciones de Bogotá antes de despachar.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230f766e' d='M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="styles.css">
 </head>
@@ -17,7 +17,7 @@
             <span>Doorstep CO</span>
         </div>
         <h1>Direcciones listas para despachar</h1>
-        <p class="lede">Normaliza y valida direcciones colombianas. Detecta las que pueden fallar antes de que salga el envío.</p>
+        <p class="lede">Normaliza y valida direcciones de Bogotá y les asigna su localidad. Detecta las que pueden fallar antes de que salga el envío.</p>
         <div class="masthead-actions">
             <a class="button ghost" href="swagger" target="_blank" rel="noopener">Ver la API (Swagger)</a>
         </div>
@@ -44,6 +44,7 @@
                     <output id="normalized" class="normalized"></output>
                     <button type="button" id="copy" class="button ghost">Copiar</button>
                 </div>
+                <p id="locality" class="locality" hidden></p>
                 <div class="confidence">
                     <div class="confidence-label">
                         <span>Confianza</span>
@@ -59,7 +60,18 @@
 
         <section class="card" aria-labelledby="batch-title">
             <h2 id="batch-title">Archivo completo</h2>
-            <p class="hint">
+            <fieldset class="modes">
+                <legend class="visually-hidden">Qué hacer con el archivo</legend>
+                <label><input type="radio" name="mode" value="localities" checked> Asignar localidad</label>
+                <label><input type="radio" name="mode" value="normalize"> Normalizar</label>
+            </fieldset>
+            <p class="hint" data-mode="localities">
+                Sube un <strong>.csv</strong> o <strong>.xlsx</strong> con las columnas <code>DIRECCION</code> y
+                <code>LOCALIDAD</code>. Te devolvemos el mismo archivo con <code>ARREGLO</code>, la localidad
+                correcta cuando cambia, y <code>ALERTAS</code>, lo que conviene revisar. Si falta
+                <code>LOCALIDAD</code>, también la agregamos.
+            </p>
+            <p class="hint" data-mode="normalize" hidden>
                 Sube un <strong>.csv</strong> o <strong>.xlsx</strong> con una columna <code>DIRECCION</code>.
                 Te devolvemos el mismo archivo con una columna <code>NORMALIZADA</code> al final.
             </p>
@@ -72,9 +84,47 @@
             <p id="batch-status" class="status" role="status" hidden></p>
             <p id="batch-error" class="error" role="alert" hidden></p>
         </section>
+
+        <section id="verified" class="card" aria-labelledby="verified-title" hidden>
+            <h2 id="verified-title">Direcciones verificadas</h2>
+            <p class="hint">
+                Se buscan antes que las placas oficiales y se guardan solo en este computador. Agrega una, o sube un
+                <strong>.csv</strong> o <strong>.xlsx</strong> con <code>DIRECCION</code> y <code>LOCALIDAD</code>.
+                También sirve un archivo devuelto por «Asignar localidad»: borra el texto de <code>ALERTAS</code> en
+                las filas que ya revisaste.
+            </p>
+            <form id="verified-form" class="single-form">
+                <label for="verified-address" class="visually-hidden">Dirección verificada</label>
+                <input id="verified-address" type="text" autocomplete="off" placeholder="Dirección" required>
+                <label for="verified-locality" class="visually-hidden">Localidad</label>
+                <select id="verified-locality" required>
+                    <option value="">Localidad</option>
+                </select>
+                <button type="submit" class="button primary">Agregar</button>
+            </form>
+            <label class="file-row">Subir archivo <input id="verified-file" type="file" accept=".csv,.xlsx"></label>
+            <div id="verified-preview" class="result" hidden>
+                <p id="verified-summary"></p>
+                <ul id="verified-details" class="issues"></ul>
+                <button type="button" id="verified-confirm" class="button primary">Guardar</button>
+                <button type="button" id="verified-cancel" class="button ghost">Cancelar</button>
+            </div>
+            <p id="verified-status" class="status" role="status" hidden></p>
+            <p id="verified-error" class="error" role="alert" hidden></p>
+            <form id="verified-search-form" class="single-form search">
+                <label for="verified-search" class="visually-hidden">Buscar en la lista</label>
+                <input id="verified-search" type="text" autocomplete="off" placeholder="Buscar en la lista">
+                <button type="submit" class="button ghost">Buscar</button>
+            </form>
+            <ul id="verified-results" class="verified-results"></ul>
+        </section>
     </main>
 
-    <footer class="footer">Las direcciones se procesan en este servidor y no se guardan.</footer>
+    <footer class="footer">
+        Las direcciones que consultas o procesas no se guardan. Localidades: Placa Domiciliaria (Catastro Distrital) y
+        Localidad, <a href="https://datosabiertos.bogota.gov.co/">Datos Abiertos Bogotá</a>,
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>, adaptadas.
+    </footer>
 
     <script src="app.js"></script>
 </body>

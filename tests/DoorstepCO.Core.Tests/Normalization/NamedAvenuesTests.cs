@@ -21,7 +21,7 @@ public sealed class NamedAvenuesTests
     [InlineData("la esperanza", RoadType.AvenidaCalle, 24)]
     public void TryGetRoad_KnownName_ReturnsStandardRoad(string name, RoadType expectedType, int expectedNumber)
     {
-        var found = NamedAvenues.TryGetRoad(name, out var roadType, out var road);
+        var found = NamedAvenues.TryGetRoad(RoadType.Avenida, name, out var roadType, out var road);
 
         found.Should().BeTrue();
         roadType.Should().Be(expectedType);
@@ -31,7 +31,7 @@ public sealed class NamedAvenuesTests
     [Fact]
     public void TryGetRoad_PrimeroDeMayo_ReturnsSouthQuadrant()
     {
-        var found = NamedAvenues.TryGetRoad("primero de mayo", out var roadType, out var road);
+        var found = NamedAvenues.TryGetRoad(RoadType.Avenida, "primero de mayo", out var roadType, out var road);
 
         found.Should().BeTrue();
         roadType.Should().Be(RoadType.AvenidaCalle);
@@ -44,7 +44,7 @@ public sealed class NamedAvenuesTests
     [InlineData("americas")]
     public void TryGetRoad_UnknownName_ReturnsFalse(string name)
     {
-        var found = NamedAvenues.TryGetRoad(name, out _, out _);
+        var found = NamedAvenues.TryGetRoad(RoadType.Avenida, name, out _, out _);
 
         found.Should().BeFalse();
     }

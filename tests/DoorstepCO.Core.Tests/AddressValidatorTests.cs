@@ -113,9 +113,9 @@ public sealed class AddressValidatorTests
     [Fact]
     public void Validate_NamedAutopista_ReturnsNamedRoadIssue()
     {
-        var result = AddressValidator.Validate("Autopista Norte # 128-50");
+        var result = AddressValidator.Validate("Autopista Sur # 128-50");
 
-        result.Normalized.Should().Be("AU NORTE 128 50");
+        result.Normalized.Should().Be("AU SUR 128 50");
         result.Confidence.Should().Be(0.8);
         result.Issues.Select(issue => issue.Code).Should().Equal(IssueCode.NamedRoad);
     }
@@ -193,7 +193,7 @@ public sealed class AddressValidatorTests
     [InlineData("calle 59 # 80-150")]
     [InlineData("cr 43a # 1 sur - 188")]
     [InlineData("calle 59 # 80-250")]
-    [InlineData("calle 200 # 300-99")]
+    [InlineData("calle 200 # 150-99")]
     public void Validate_PlateNumberUpTo250_ReturnsNoIssues(string input)
     {
         AddressValidator.Validate(input).Issues.Should().BeEmpty();
@@ -238,10 +238,18 @@ public sealed class AddressValidatorTests
     }
 
     [Theory]
-    [InlineData("calle 301 # 80-12")]
-    [InlineData("calle 80 # 1000-12")]
+    [InlineData("calle 246 # 80-12")]
+    [InlineData("diagonal 246 # 80-12")]
+    [InlineData("ac 246 # 80-12")]
+    [InlineData("calle 246 sur # 80-12")]
+    [InlineData("calle 80 # 161-12")]
+    [InlineData("carrera 161 # 80-12")]
+    [InlineData("transversal 161 # 80-12")]
+    [InlineData("ak 161 # 80-12")]
+    [InlineData("carrera 161 este # 80-12")]
+    [InlineData("carrera 80 # 246-12")]
     [InlineData("calle 500 # 400-12")]
-    public void Validate_RoadOrCrossAbove300_ReturnsSingleRoadNumberOutOfRangeIssue(string input)
+    public void Validate_RoadOrCrossAboveBogotaLimits_ReturnsSingleRoadNumberOutOfRangeIssue(string input)
     {
         var result = AddressValidator.Validate(input);
 
@@ -251,9 +259,12 @@ public sealed class AddressValidatorTests
     }
 
     [Theory]
-    [InlineData("calle 300 # 300-12")]
-    [InlineData("av el poblado # 300-12")]
-    public void Validate_RoadAndCrossUpTo300_ReturnsNoRoadNumberOutOfRangeIssue(string input)
+    [InlineData("calle 245 # 160-12")]
+    [InlineData("diagonal 245 sur # 160 este-12")]
+    [InlineData("carrera 160 # 245-12")]
+    [InlineData("transversal 160 # 245-12")]
+    [InlineData("av el poblado # 245-12")]
+    public void Validate_RoadAndCrossWithinBogotaLimits_ReturnsNoRoadNumberOutOfRangeIssue(string input)
     {
         AddressValidator.Validate(input).Issues.Select(issue => issue.Code)
             .Should().NotContain(IssueCode.RoadNumberOutOfRange);

@@ -4,7 +4,7 @@
 [![NuGet](https://img.shields.io/nuget/v/DoorstepCO.Core.svg)](https://www.nuget.org/packages/DoorstepCO.Core)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A .NET library and HTTP API that parses, normalizes and validates free-text Colombian addresses, so bad
+A .NET library and HTTP API that parses, normalizes and validates free-text addresses in Bogotá, Colombia, so bad
 addresses are caught before a shipment is dispatched.
 
 ```
@@ -14,9 +14,11 @@ addresses are caught before a shipment is dispatched.
 Every address comes back with its structured components, a confidence score and a list of detected issues.
 Parsing is deterministic and rule-based: no AI, no external services, no dependencies.
 
+It also assigns the official **locality** of each address, from 1.6 million plates of Bogotá's cadastre.
+
 ## Live demo
 
-**[doorstep-co.onrender.com](https://doorstep-co.onrender.com/)**: web UI to normalize one address or upload a `.csv`/`.xlsx` file.
+**[doorstep-co.onrender.com](https://doorstep-co.onrender.com/)**: web UI to normalize one address, find its locality or upload a `.csv`/`.xlsx` file.
 To explore and try the API, open **[Swagger UI](https://doorstep-co.onrender.com/swagger)** or use the
 *Ver la API* button in the web UI.
 
@@ -32,7 +34,7 @@ To explore and try the API, open **[Swagger UI](https://doorstep-co.onrender.com
 | Misspelled road types | `carrerra 7 # 10-20` → `CRA 7 10 20`, flagged `CorrectedTypo` |
 | Compound avenues | `avenida calle 26` → `AC 26`, `av. carrera 68` → `AK 68` |
 | Named avenues | `av boyacá # 80-12` → `AK 72 80 12` |
-| Letters and BIS | `59 a bis`, `68B`, `59-a`, two letters as in Medellín: `44AE`, `33AA` |
+| Letters and BIS | `59 a bis`, `68B`, `59-a` |
 | Ordinal road numbers | `calle 1ra`, `calle 2da`, `calle primera` |
 | Quadrants | `sur` always qualifies the calle and `este` the carrera; `norte` is implicit and dropped |
 | Plate separators | `#`, `no.`, `nro`, `numero` |
@@ -42,8 +44,8 @@ To explore and try the API, open **[Swagger UI](https://doorstep-co.onrender.com
 | Complement-only addresses | `mz 4 casa 12` → `MZ 4 CA 12`, flagged as non-standard |
 | Rural addresses | vereda, finca, km... flagged as non-standard |
 
-Single `S` and `E` letters after a number are read as Sur and Este, following the nomenclature of Bogotá and
-Medellín. Cali's `Norte` and `Oeste` sectors are not supported yet.
+Single `S` and `E` letters after a number are read as Sur and Este, following the nomenclature of Bogotá.
+Addresses from other cities and municipalities are out of scope.
 
 ## Library
 
@@ -73,7 +75,7 @@ result.Address;     // RoadType, Road, Cross, PlateNumber, Complements and Remar
 | `ZeroNumber` | The road, crossing road or plate number is 0 | 0.4 |
 | `UnrecognizedText` | Trailing text was not recognized; it is kept at the end of `Normalized` | 0.3 |
 | `IncompleteComplement` | A complement has no value, e.g. `... apto`; the text is kept at the end of `Normalized` | 0.3 |
-| `RoadNumberOutOfRange` | The road or crossing road number is greater than 300 | 0.3 |
+| `RoadNumberOutOfRange` | The calle is above 245 or the carrera above 160 (Sur and Este included) | 0.3 |
 | `PlateNumberOutOfRange` | The plate number is greater than 250 | 0.3 |
 | `NamedRoad` | The road is a name that could not be matched to its number, e.g. `av jimenez` | 0.2 |
 | `CorrectedTypo` | The road type was misspelled and corrected, e.g. `carrerra` | 0.1 |
@@ -104,6 +106,10 @@ The API listens on http://localhost:8080.
 | `/` | Web UI: normalize one address or upload a file |
 | `POST /normalize` | Normalize a single address |
 | `POST /normalize/batch` | Normalize a `.csv` or `.xlsx` file |
+| `POST /localities` | Review the locality of a single address |
+| `POST /localities/batch` | Review the localities of a `.csv` or `.xlsx` file |
+| `/verified-addresses` | Search and extend the verified addresses (local runs only) |
+| `/features` | Which optional features are on |
 | `/health` | Health check |
 | `/swagger` | Swagger UI to explore and try the API |
 
@@ -160,14 +166,72 @@ curl -F "file=@samples/direcciones.csv" http://localhost:5132/normalize/batch -o
 ```
 PEDIDO;DIRECCION;CIUDAD;NORMALIZADA;CONFIANZA;PROBLEMAS
 1001;cll 59 a bis sur # 80-12 apto 302;Bogotá;CL 59A BIS SUR 80 12 AP 302;1.00;
-1006;cl 10 # 5-51 frente al parque;Barranquilla;CL 10 5 51 FRENTE AL PARQUE;0.70;"Text after the address was not recognized and was kept as remarks. ""frente al parque"""
-1007;vereda el salitre finca la esperanza;Chía;;0.00;"The address looks rural and does not follow the standard urban nomenclature.; The address could not be recognized as an urban address."
-1008;cra 15 # 0-45;Bucaramanga;CRA 15 0 45;0.60;The road, crossing road or plate number is 0.
-1010;mz 4 casa 12;Cartagena;MZ 4 CA 12;0.20;The address has no road, only complements, and does not follow the standard urban nomenclature.
+1006;cl 10 # 5-51 frente al parque;Bogotá;CL 10 5 51 FRENTE AL PARQUE;0.70;"Text after the address was not recognized and was kept as remarks. ""frente al parque"""
+1007;vereda el salitre finca la esperanza;Bogotá;;0.00;"The address looks rural and does not follow the standard urban nomenclature.; The address could not be recognized as an urban address."
+1008;cra 15 # 0-45;Bogotá;CRA 15 0 45;0.60;The road, crossing road or plate number is 0.
+1010;mz 4 casa 12;Bogotá;MZ 4 CA 12;0.20;The address has no road, only complements, and does not follow the standard urban nomenclature.
 ```
 
 Errors are returned as `400 Bad Request` problem details with a `code`: `EmptyFile`, `MissingAddressColumn`,
-`UnreadableFile`, `UnsupportedFileType` or `FileTooLarge`.
+`MissingLocalityColumn`, `UnreadableFile`, `UnsupportedFileType` or `FileTooLarge`.
+
+### `POST /localities/batch`
+
+Upload a `.csv` or `.xlsx` file with a `DIRECCION` column and, optionally, a `LOCALIDAD` one. The response is the same file, named
+`<name>-localidades`, with two columns appended. The original columns never change.
+
+| Column | Content |
+|---|---|
+| `ARREGLO` | The right locality, only when it differs from the written one |
+| `ALERTAS` | What to review, one text per row; empty when there is nothing to review |
+
+When the file has no `LOCALIDAD` column, it is added too, with the same value as `ARREGLO`.
+
+A blank or unknown `LOCALIDAD`, or `BOGOTA`, means the locality is not known. The locality comes from the first
+source that knows the address: the verified addresses, its exact plate, or the nearest plate on the same block.
+
+| `ALERTAS` | Meaning |
+|---|---|
+| `Dirección incompleta` | Blank, unreadable, or without a crossing road or plate number |
+| `Otro municipio` | The row names another municipality |
+| `Revisar Sur o Este` | The address seems to have a missing or extra Sur or Este |
+| `Localidad no coincide` | The address text names a locality other than the one of its plate |
+| `Límite de localidad` | The same plate appears in two localities |
+| `Otra localidad` | The written locality was replaced |
+| `Placa no encontrada` | Unknown plate; the locality is the one of the nearest plate on the block |
+| `Dirección no encontrada` | Neither the plate nor its block is known |
+
+`Placa no encontrada` and `Dirección no encontrada` do not mean the address is wrong: new, rural and informal
+plates are often missing. `POST /localities` does the same for one address:
+`{"address": "...", "locality": "..."}` returns `{"correction": "...", "alert": "..."}`.
+
+### Verified addresses
+
+A list of addresses whose locality a person already verified. It is looked up before the plates, and ignores
+differences in writing and complements. Because it holds real addresses, it is **off by default and on the public
+demo**; `dotnet run` turns it on through the launch profile.
+
+- Add addresses in the web UI, one by one or with a `.csv` or `.xlsx` file with `DIRECCION` and `LOCALIDAD`.
+  A file returned by `/localities/batch` also works: rows that still have a text in `ALERTAS` are skipped, and
+  `ARREGLO` wins over `LOCALIDAD`.
+- Nothing is saved without confirming a summary first (`confirm=true` in the API).
+- The list is `DoorstepCO/verified-addresses.csv` in the local application data folder (`%LOCALAPPDATA%` on
+  Windows). A dated copy is kept before every change and never deleted.
+
+| Setting | Default |
+|---|---|
+| `VerifiedAddresses:Enabled` | `false` |
+| `VerifiedAddresses:Path` | The path above |
+| `Plates:Path` | The plate database included in the build |
+
+### Plate database
+
+`src/DoorstepCO.Api/Data/placas.zip` holds a read-only SQLite database that every build unzips, so there is nothing
+to download or configure. It is adapted from two open datasets of
+[Datos Abiertos Bogotá](https://datosabiertos.bogota.gov.co/), both under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): *Placa Domiciliaria* (Unidad Administrativa Especial de
+Catastro Distrital, November 2026) and *Localidad* (August 2022). Each plate was matched to the locality that
+contains it. The MIT license of this repository does not cover the data.
 
 ## Development
 
@@ -178,6 +242,21 @@ dotnet format --verify-no-changes
 ```
 
 Pushing a `v*` tag (for example `v0.2.0`) publishes `DoorstepCO.Core` to NuGet with that version.
+
+## Behavior changes in 0.3.0
+
+Doorstep CO is now scoped to Bogotá. The public API only gains the
+`DoorstepCO.Core.Localities` namespace, but some results change:
+
+- `RoadNumberOutOfRange` uses Bogotá's limits per axis: calles and diagonals up to 245, carreras and
+  transversals up to 160, Sur and Este included. The crossing road is checked against the other axis, so
+  `calle 80 # 200-12` is now flagged (it was accepted up to 300).
+- Formats from other cities that the parser already reads, such as Medellín's two-letter roads (`44AE`), keep
+  working but are no longer documented or supported.
+- A dash can separate the crossing road: `carrera 10a - 25b - 40`. A comma no longer joins the crossing road and the
+  plate number: `carrera 10 # 204, 305` is now unparseable.
+- `autopista norte` is read as `AK 45` and `avenida ciudad de cali` as `AK 86`.
+- `59abis` and the road letter N (`78n # 38-10`) are recognized, as are `apart` and `dig`.
 
 ## Behavior changes in 0.2.0
 

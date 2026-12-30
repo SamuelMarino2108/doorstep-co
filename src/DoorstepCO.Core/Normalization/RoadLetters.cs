@@ -11,12 +11,18 @@ internal static class RoadLetters
 {
     private const int MaxLetters = 2;
 
-    public static bool TryGetLetter(string token, [NotNullWhen(true)] out string? letter)
+    private const string N = "n";
+
+    /// <summary>
+    /// Reads the letters of a road. <paramref name="allowN"/> accepts "n" when it cannot stand for "numero".
+    /// </summary>
+    public static bool TryGetLetter(
+        string token, [NotNullWhen(true)] out string? letter, bool allowN = false)
     {
         letter = null;
         if (token.Length is 0 or > MaxLetters
             || !token.All(char.IsAsciiLetterLower)
-            || PlateSeparatorKeywords.IsPlateSeparator(token)
+            || (PlateSeparatorKeywords.IsPlateSeparator(token) && !(allowN && token == N))
             || QuadrantKeywords.TryGetQuadrant(token, out _))
         {
             return false;

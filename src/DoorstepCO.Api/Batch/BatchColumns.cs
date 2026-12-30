@@ -1,27 +1,37 @@
 using System.Globalization;
 using System.Text;
-using DoorstepCO.Core;
 
 namespace DoorstepCO.Api.Batch;
 
 /// <summary>
-/// Locates the address column of a batch file and computes the value of the column added to it.
+/// Names of the columns read from and added to batch files, and how they are located.
 /// </summary>
 internal static class BatchColumns
 {
     public const string AddressHeader = "DIRECCION";
+    public const string LocalityHeader = "LOCALIDAD";
+    public const string CorrectionHeader = "ARREGLO";
+    public const string AlertsHeader = "ALERTAS";
     public const string NormalizedHeader = "NORMALIZADA";
     public const string ConfidenceHeader = "CONFIANZA";
     public const string IssuesHeader = "PROBLEMAS";
-    public const string IssueSeparator = "; ";
 
-    public static readonly IReadOnlyList<string> ResultHeaders = [NormalizedHeader, ConfidenceHeader, IssuesHeader];
+    /// <summary>
+    /// Returns the position of each required header, or throws when one is missing.
+    /// </summary>
+    public static IReadOnlyList<int> FindAll(IReadOnlyList<string> headers, IReadOnlyList<string> required) =>
+        [.. required.Select(name => Find(headers, name) is var column and >= 0
+            ? column
+            : throw new BatchFileException(ErrorForMissing(name)))];
 
-    public static int FindAddressColumn(IReadOnlyList<string> headers)
+    /// <summary>
+    /// Returns the position of a header, ignoring case and accents, or -1 when it is missing.
+    /// </summary>
+    public static int Find(IReadOnlyList<string> headers, string name)
     {
         for (var i = 0; i < headers.Count; i++)
         {
-            if (string.Equals(RemoveAccents(headers[i].Trim()), AddressHeader, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(RemoveAccents(headers[i].Trim()), name, StringComparison.OrdinalIgnoreCase))
             {
                 return i;
             }
@@ -30,19 +40,12 @@ internal static class BatchColumns
         return -1;
     }
 
-    public static BatchRow Evaluate(string? address)
+    private static BatchError ErrorForMissing(string header) => header switch
     {
-        if (string.IsNullOrWhiteSpace(address))
-        {
-            return BatchRow.Blank;
-        }
-
-        var result = AddressValidator.Validate(address);
-        return new BatchRow(
-            result.Normalized ?? string.Empty,
-            result.Confidence,
-            string.Join(IssueSeparator, result.Issues.Select(issue => issue.Message)));
-    }
+        AddressHeader => BatchError.MissingAddressColumn,
+        LocalityHeader => BatchError.MissingLocalityColumn,
+        _ => throw new ArgumentOutOfRangeException(nameof(header), header, "Unknown input header."),
+    };
 
     private static string RemoveAccents(string text)
     {
