@@ -205,7 +205,7 @@ estimate from the closest block.
 | `Dirección no encontrada` | Neither the plate nor its block is known; the locality, if any, is an estimate |
 
 The estimate takes the closest known block along the road or its crossing road, up to 10 roads away. Hiding 749 real
-crossings and estimating their 4,529 addresses, it was right in 95% of the answers, and left 1% blank. Farther than
+crossings and estimating their 4,568 addresses, it was right in 95% of the answers, and left 1% blank. Farther than
 that it is no better than a guess, so `ARREGLO` stays blank.
 
 `Placa no encontrada` and `Dirección no encontrada` do not mean the address is wrong: new, rural and informal
