@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using DoorstepCO.Core.Normalization;
 
 namespace DoorstepCO.Core.Parsing;
 
@@ -84,10 +85,20 @@ internal static class AddressTokenizer
 
     private static void Flush(StringBuilder current, List<string> tokens)
     {
-        if (current.Length > 0)
+        if (current.Length == 0)
         {
-            tokens.Add(current.ToString());
-            current.Clear();
+            return;
+        }
+
+        var token = current.ToString();
+        current.Clear();
+        if (tokens.Count > 0 && char.IsAsciiDigit(tokens[^1][0]) && BisKeywords.TrySplit(token, out var parts))
+        {
+            tokens.AddRange(parts);
+        }
+        else
+        {
+            tokens.Add(token);
         }
     }
 

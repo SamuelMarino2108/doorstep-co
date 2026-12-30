@@ -91,6 +91,11 @@ public sealed class AddressParserTests
     [InlineData("cl 26 b 32 10", "CL 26B 32 10")]
     [InlineData("kr 7 n 32 16", "CRA 7 32 16")]
     [InlineData("Carrera 50AA # 10-20", "CRA 50AA 10 20")]
+    [InlineData("Carrera 78N # 38-10 sur", "CRA 78N 38 10 SUR")]
+    [InlineData("Carrera 78 N No. 38 - 10", "CRA 78N 38 10")]
+    [InlineData("Calle 38 sur # 78N-10", "CL 38 SUR 78N 10")]
+    [InlineData("Calle 38 # 78N bis - 10", "CL 38 78N BIS 10")]
+    [InlineData("Calle 38 # 78N sur - 10", "CL 38 SUR 78N 10")]
     [InlineData("Calle 44AE # 52-10", "CL 44AE 52 10")]
     [InlineData("calle 44 ae # 52-10", "CL 44AE 52 10")]
     [InlineData("Diagonal 74B # 33AA - 19", "DG 74B 33AA 19")]
@@ -251,6 +256,9 @@ public sealed class AddressParserTests
     [InlineData("calle 59 bis c # 80-12", "CL 59 BIS C 80 12")]
     [InlineData("CL 59A BIS B # 80-12", "CL 59A BIS B 80 12")]
     [InlineData("kr 7 # 32 bis - 16", "CRA 7 32 BIS 16")]
+    [InlineData("calle 59ABIS # 80-12", "CL 59A BIS 80 12")]
+    [InlineData("calle 59BISC # 80-12", "CL 59 BIS C 80 12")]
+    [InlineData("calle 59ABISC sur # 80BBIS-12", "CL 59A BIS C SUR 80B BIS 12")]
     [InlineData("kr 7 # 32 a bis a - 16", "CRA 7 32A BIS A 16")]
     public void TryParse_BisVariants_FormatsToStandardForm(string input, string expected)
     {

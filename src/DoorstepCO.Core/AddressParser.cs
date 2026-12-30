@@ -308,7 +308,8 @@ public static class AddressParser
 
     private static string? ReadLetter(IReadOnlyList<string> tokens, ref int position)
     {
-        if (position < tokens.Count && RoadLetters.TryGetLetter(tokens[position], out var letter))
+        if (position < tokens.Count
+            && RoadLetters.TryGetLetter(tokens[position], out var letter, allowN: IsFollowedByNonNumber(tokens, position)))
         {
             position++;
             return letter;
@@ -316,6 +317,17 @@ public static class AddressParser
 
         return null;
     }
+
+    /// <summary>
+    /// Whether the next token is one that never follows a plate separator, so an "n" can only be a road letter:
+    /// "carrera 78n # 38-10", unlike "carrera 78 n 38-10".
+    /// </summary>
+    private static bool IsFollowedByNonNumber(IReadOnlyList<string> tokens, int position) =>
+        position + 1 < tokens.Count
+        && (tokens[position + 1] == AddressTokenizer.Dash
+            || PlateSeparatorKeywords.IsPlateSeparator(tokens[position + 1])
+            || BisKeywords.IsBis(tokens[position + 1])
+            || IsQuadrantWord(tokens[position + 1]));
 
     private static char? ReadBisLetter(IReadOnlyList<string> tokens, ref int position)
     {
