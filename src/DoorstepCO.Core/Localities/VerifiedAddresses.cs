@@ -13,7 +13,7 @@ public sealed class VerifiedAddresses
     /// Initializes a new instance of the <see cref="VerifiedAddresses"/> class.
     /// </summary>
     /// <param name="entries">Addresses and their verified localities. The last one wins when repeated.</param>
-    public VerifiedAddresses(IEnumerable<KeyValuePair<string, Locality>> entries)
+    public VerifiedAddresses(IEnumerable<VerifiedAddressEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
 

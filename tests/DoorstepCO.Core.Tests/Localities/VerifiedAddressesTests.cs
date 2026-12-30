@@ -10,7 +10,7 @@ public sealed class VerifiedAddressesTests
     [InlineData("Finca La Esperanza, vereda El Salitre", "finca  la esperanza vereda el salitre.")]
     public void Find_SameAddressWrittenDifferently_ReturnsLocality(string saved, string searched)
     {
-        var verified = new VerifiedAddresses([new(saved, Locality.Usme)]);
+        var verified = new VerifiedAddresses([new VerifiedAddressEntry(saved, Locality.Usme)]);
 
         verified.Find(searched).Should().Be(Locality.Usme);
     }
@@ -20,7 +20,7 @@ public sealed class VerifiedAddressesTests
     [InlineData("CRA 10A # 15-20 Sur")]
     public void Find_DifferentAddress_ReturnsNull(string searched)
     {
-        var verified = new VerifiedAddresses([new("CRA 10A # 15-20", Locality.Usme)]);
+        var verified = new VerifiedAddresses([new VerifiedAddressEntry("CRA 10A # 15-20", Locality.Usme)]);
 
         verified.Find(searched).Should().BeNull();
     }
