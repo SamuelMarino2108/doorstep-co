@@ -5,7 +5,7 @@ Guidance for Claude Code when working in this repository.
 ## Project
 
 **Doorstep CO** (repo: `doorstep-co`) — a .NET library and HTTP API that parses, normalizes and validates
-free-text Colombian addresses (e.g. `"cll 59 a bis sur # 80-12 apto 302"` → `"CL 59A BIS SUR 80 12 AP 302"`),
+free-text Bogotá addresses (e.g. `"cll 59 a bis sur # 80-12 apto 302"` → `"CL 59A BIS SUR 80 12 AP 302"`),
 returning structured components, a confidence score and a list of detected issues.
 
 Goal: catch bad addresses before a shipment is dispatched, reducing failed deliveries in last-mile logistics.

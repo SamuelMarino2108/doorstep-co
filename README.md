@@ -4,7 +4,7 @@
 [![NuGet](https://img.shields.io/nuget/v/DoorstepCO.Core.svg)](https://www.nuget.org/packages/DoorstepCO.Core)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A .NET library and HTTP API that parses, normalizes and validates free-text Colombian addresses, so bad
+A .NET library and HTTP API that parses, normalizes and validates free-text addresses in Bogotá, Colombia, so bad
 addresses are caught before a shipment is dispatched.
 
 ```
@@ -32,7 +32,7 @@ To explore and try the API, open **[Swagger UI](https://doorstep-co.onrender.com
 | Misspelled road types | `carrerra 7 # 10-20` → `CRA 7 10 20`, flagged `CorrectedTypo` |
 | Compound avenues | `avenida calle 26` → `AC 26`, `av. carrera 68` → `AK 68` |
 | Named avenues | `av boyacá # 80-12` → `AK 72 80 12` |
-| Letters and BIS | `59 a bis`, `68B`, `59-a`, two letters as in Medellín: `44AE`, `33AA` |
+| Letters and BIS | `59 a bis`, `68B`, `59-a` |
 | Ordinal road numbers | `calle 1ra`, `calle 2da`, `calle primera` |
 | Quadrants | `sur` always qualifies the calle and `este` the carrera; `norte` is implicit and dropped |
 | Plate separators | `#`, `no.`, `nro`, `numero` |
@@ -42,8 +42,8 @@ To explore and try the API, open **[Swagger UI](https://doorstep-co.onrender.com
 | Complement-only addresses | `mz 4 casa 12` → `MZ 4 CA 12`, flagged as non-standard |
 | Rural addresses | vereda, finca, km... flagged as non-standard |
 
-Single `S` and `E` letters after a number are read as Sur and Este, following the nomenclature of Bogotá and
-Medellín. Cali's `Norte` and `Oeste` sectors are not supported yet.
+Single `S` and `E` letters after a number are read as Sur and Este, following the nomenclature of Bogotá.
+Addresses from other cities and municipalities are out of scope.
 
 ## Library
 
@@ -73,7 +73,7 @@ result.Address;     // RoadType, Road, Cross, PlateNumber, Complements and Remar
 | `ZeroNumber` | The road, crossing road or plate number is 0 | 0.4 |
 | `UnrecognizedText` | Trailing text was not recognized; it is kept at the end of `Normalized` | 0.3 |
 | `IncompleteComplement` | A complement has no value, e.g. `... apto`; the text is kept at the end of `Normalized` | 0.3 |
-| `RoadNumberOutOfRange` | The road or crossing road number is greater than 300 | 0.3 |
+| `RoadNumberOutOfRange` | The calle is above 245 or the carrera above 160 (Sur and Este included) | 0.3 |
 | `PlateNumberOutOfRange` | The plate number is greater than 250 | 0.3 |
 | `NamedRoad` | The road is a name that could not be matched to its number, e.g. `av jimenez` | 0.2 |
 | `CorrectedTypo` | The road type was misspelled and corrected, e.g. `carrerra` | 0.1 |
@@ -160,10 +160,10 @@ curl -F "file=@samples/direcciones.csv" http://localhost:5132/normalize/batch -o
 ```
 PEDIDO;DIRECCION;CIUDAD;NORMALIZADA;CONFIANZA;PROBLEMAS
 1001;cll 59 a bis sur # 80-12 apto 302;Bogotá;CL 59A BIS SUR 80 12 AP 302;1.00;
-1006;cl 10 # 5-51 frente al parque;Barranquilla;CL 10 5 51 FRENTE AL PARQUE;0.70;"Text after the address was not recognized and was kept as remarks. ""frente al parque"""
-1007;vereda el salitre finca la esperanza;Chía;;0.00;"The address looks rural and does not follow the standard urban nomenclature.; The address could not be recognized as an urban address."
-1008;cra 15 # 0-45;Bucaramanga;CRA 15 0 45;0.60;The road, crossing road or plate number is 0.
-1010;mz 4 casa 12;Cartagena;MZ 4 CA 12;0.20;The address has no road, only complements, and does not follow the standard urban nomenclature.
+1006;cl 10 # 5-51 frente al parque;Bogotá;CL 10 5 51 FRENTE AL PARQUE;0.70;"Text after the address was not recognized and was kept as remarks. ""frente al parque"""
+1007;vereda el salitre finca la esperanza;Bogotá;;0.00;"The address looks rural and does not follow the standard urban nomenclature.; The address could not be recognized as an urban address."
+1008;cra 15 # 0-45;Bogotá;CRA 15 0 45;0.60;The road, crossing road or plate number is 0.
+1010;mz 4 casa 12;Bogotá;MZ 4 CA 12;0.20;The address has no road, only complements, and does not follow the standard urban nomenclature.
 ```
 
 Errors are returned as `400 Bad Request` problem details with a `code`: `EmptyFile`, `MissingAddressColumn`,
@@ -178,6 +178,16 @@ dotnet format --verify-no-changes
 ```
 
 Pushing a `v*` tag (for example `v0.2.0`) publishes `DoorstepCO.Core` to NuGet with that version.
+
+## Behavior changes in 0.3.0
+
+Doorstep CO is now scoped to Bogotá. The public API does not change, but some results do:
+
+- `RoadNumberOutOfRange` uses Bogotá's limits per axis: calles and diagonals up to 245, carreras and
+  transversals up to 160, Sur and Este included. The crossing road is checked against the other axis, so
+  `calle 80 # 200-12` is now flagged (it was accepted up to 300).
+- Formats from other cities that the parser already reads, such as Medellín's two-letter roads (`44AE`), keep
+  working but are no longer documented or supported.
 
 ## Behavior changes in 0.2.0
 
