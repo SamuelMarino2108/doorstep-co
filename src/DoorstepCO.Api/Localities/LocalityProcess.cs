@@ -16,7 +16,23 @@ internal static class LocalityProcess
         OutputSuffix,
         [BatchColumns.AddressHeader, BatchColumns.LocalityHeader],
         [BatchColumns.CorrectionHeader, BatchColumns.AlertsHeader],
-        cells => Evaluate(reviewer, address: cells[0], locality: cells[1]));
+        cells => Evaluate(reviewer, address: cells[0], locality: cells[1]))
+    {
+        Fallback = CreateWithoutLocality(reviewer),
+    };
+
+    /// <summary>
+    /// For files without a locality column: adds it with the locality found, the same one as the correction.
+    /// </summary>
+    private static BatchProcess CreateWithoutLocality(LocalityReviewer reviewer) => new(
+        OutputSuffix,
+        [BatchColumns.AddressHeader],
+        [BatchColumns.LocalityHeader, BatchColumns.CorrectionHeader, BatchColumns.AlertsHeader],
+        cells =>
+        {
+            var review = Evaluate(reviewer, address: cells[0], locality: string.Empty);
+            return [review[0], .. review];
+        });
 
     private static BatchCell[] Evaluate(LocalityReviewer reviewer, string address, string locality)
     {

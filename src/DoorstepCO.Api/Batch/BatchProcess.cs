@@ -13,4 +13,18 @@ internal sealed record BatchProcess(
     string OutputSuffix,
     IReadOnlyList<string> InputHeaders,
     IReadOnlyList<string> ResultHeaders,
-    Func<IReadOnlyList<string>, IReadOnlyList<BatchCell>> Evaluate);
+    Func<IReadOnlyList<string>, IReadOnlyList<BatchCell>> Evaluate)
+{
+    /// <summary>
+    /// What to do instead with a file that lacks one of the input columns, or <see langword="null"/> to reject it.
+    /// </summary>
+    public BatchProcess? Fallback { get; init; }
+
+    /// <summary>
+    /// Returns the process that fits the columns of a file: this one or its fallback.
+    /// </summary>
+    public BatchProcess For(IReadOnlyList<string> headers) =>
+        Fallback is not null && InputHeaders.Any(name => BatchColumns.Find(headers, name) < 0)
+            ? Fallback.For(headers)
+            : this;
+}

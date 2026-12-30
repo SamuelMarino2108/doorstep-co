@@ -18,8 +18,10 @@ internal static class XlsxBatch
         var headerRow = sheet.FirstRowUsed() ?? throw new BatchFileException(BatchError.EmptyFile);
 
         var headerCells = headerRow.CellsUsed().ToList();
+        string[] headers = [.. headerCells.Select(cell => cell.GetFormattedString())];
+        process = process.For(headers);
         var inputColumns = BatchColumns
-            .FindAll([.. headerCells.Select(cell => cell.GetFormattedString())], process.InputHeaders)
+            .FindAll(headers, process.InputHeaders)
             .Select(index => headerCells[index].Address.ColumnNumber)
             .ToList();
         var firstResultColumn = sheet.LastColumnUsed()!.ColumnNumber() + 1;

@@ -177,13 +177,15 @@ Errors are returned as `400 Bad Request` problem details with a `code`: `EmptyFi
 
 ### `POST /localities/batch`
 
-Upload a `.csv` or `.xlsx` file with `DIRECCION` and `LOCALIDAD` columns. The response is the same file, named
+Upload a `.csv` or `.xlsx` file with a `DIRECCION` column and, optionally, a `LOCALIDAD` one. The response is the same file, named
 `<name>-localidades`, with two columns appended. The original columns never change.
 
 | Column | Content |
 |---|---|
 | `ARREGLO` | The right locality, only when it differs from the written one |
 | `ALERTAS` | What to review, one text per row; empty when there is nothing to review |
+
+When the file has no `LOCALIDAD` column, it is added too, with the same value as `ARREGLO`.
 
 A blank or unknown `LOCALIDAD`, or `BOGOTA`, means the locality is not known. The locality comes from the first
 source that knows the address: the verified addresses, its exact plate, or the nearest plate on the same block.

@@ -22,6 +22,7 @@ internal static class CsvBatch
     {
         var rows = ReadRows(content, out var delimiter);
         var header = rows[0];
+        process = process.For(header);
         var inputColumns = BatchColumns.FindAll(header, process.InputHeaders);
 
         List<IReadOnlyList<string>> output = [[.. header, .. process.ResultHeaders]];

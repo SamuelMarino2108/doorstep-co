@@ -72,9 +72,55 @@ public sealed class LocalityEndpointTests : IDisposable
     }
 
     [Fact]
-    public async Task PostLocalitiesBatch_NoLocalityColumn_ReturnsErrorCode()
+    public async Task PostLocalitiesBatch_CsvWithoutLocalityColumn_AddsItWithTheLocalityFound()
     {
-        var response = await CreateClient().PostAsync("/localities/batch", Upload("a.csv", "DIRECCION\nx\n"));
+        var csv = "DIRECCION;ID\ncra 200 # 300a-10;1\ncra 200 # 300a-12;2\ncra 200 # 999-1;3\n;4\n";
+
+        var response = await CreateClient().PostAsync("/localities/batch", Upload("pedidos.csv", csv));
+
+        (await response.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Should().Be(
+            "DIRECCION;ID;LOCALIDAD;ARREGLO;ALERTAS\r\ncra 200 # 300a-10;1;SUBA;SUBA;\r\n"
+            + "cra 200 # 300a-12;2;SUBA;SUBA;Placa no encontrada\r\n"
+            + "cra 200 # 999-1;3;;;Dirección no encontrada\r\n;4;;;\r\n");
+    }
+
+    [Fact]
+    public async Task PostLocalitiesBatch_ExcelWithoutLocalityColumn_AddsItWithTheLocalityFound()
+    {
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.AddWorksheet("Pedidos");
+        sheet.Cell(1, 1).Value = "DIRECCION";
+        sheet.Cell(2, 1).Value = "cra 200 # 300a-10";
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+
+        var response = await CreateClient().PostAsync(
+            "/localities/batch", Upload("pedidos.xlsx", stream.ToArray()));
+
+        using var output = new XLWorkbook(await response.Content.ReadAsStreamAsync());
+        var result = output.Worksheet(1);
+        result.Row(1).CellsUsed().Select(cell => cell.GetString())
+            .Should().Equal("DIRECCION", "LOCALIDAD", "ARREGLO", "ALERTAS");
+        result.Row(2).CellsUsed().Select(cell => cell.GetString())
+            .Should().Equal("cra 200 # 300a-10", "SUBA", "SUBA");
+    }
+
+    [Theory]
+    [InlineData("LOCALIDAD\nSUBA\n")]
+    [InlineData("ID\n1\n")]
+    public async Task PostLocalitiesBatch_NoAddressColumn_ReturnsErrorCode(string csv)
+    {
+        var response = await CreateClient().PostAsync("/localities/batch", Upload("a.csv", csv));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await CodeOf(response)).Should().Be("MissingAddressColumn");
+    }
+
+    [Fact]
+    public async Task PostVerifiedAddressesBatch_NoLocalityColumn_ReturnsErrorCode()
+    {
+        var response = await CreateClient(verified: true).PostAsync(
+            "/verified-addresses/batch", Upload("a.csv", "DIRECCION\nCL 1 # 2-3\n"));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await CodeOf(response)).Should().Be("MissingLocalityColumn");
