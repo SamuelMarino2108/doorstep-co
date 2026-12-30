@@ -21,6 +21,8 @@ public sealed class LocalityReviewerTests
         [("CL201", "300")] = [new(10, false, false, Locality.Fontibon)],
         [("CL202", "300")] = [new(10, false, false, Locality.Fontibon)],
         [("KR202", "300")] = [new(12, false, false, Locality.Engativa)],
+        [("KR204", "300")] = [new(10, true, false, Locality.Usme), new(21, true, false, Locality.Tunjuelito)],
+        [("KR205", "300")] = [new(10, true, false, Locality.Usme), new(10, false, true, Locality.Chapinero)],
     };
 
     [Theory]
@@ -73,8 +75,8 @@ public sealed class LocalityReviewerTests
     [Theory]
     [InlineData("Carrera 200 # 300-16 Sur", Locality.Usme, LocalityAlerts.PlateNotFound)]
     [InlineData("Carrera 200 Este # 300-50 Sur", Locality.SanCristobal, null)]
-    [InlineData("Carrera 200 Este # 300-16", null, LocalityAlerts.AddressNotFound)]
-    [InlineData("Carrera 200 Este # 300-40", null, LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 200 Este # 300-16", Locality.SanCristobal, LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 200 Este # 300-40", Locality.SanCristobal, LocalityAlerts.CheckQuadrant)]
     [InlineData("Carrera 200 Este # 300-50", Locality.SanCristobal, LocalityAlerts.CheckQuadrant)]
     public void Review_WrittenQuadrant_IsNeverDropped(string address, Locality? correction, string? alert)
     {
@@ -115,6 +117,21 @@ public sealed class LocalityReviewerTests
         var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, "BOGOTA");
 
         result.Should().Be(new LocalityAssignment(null, LocalityAlerts.AddressNotFound));
+    }
+
+    [Theory]
+    [InlineData("Carrera 204 # 300-12", "BOGOTA", Locality.Usme, LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 204 # 300-12", "USME", null, LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 204 # 300-23", "BOGOTA", Locality.Tunjuelito, LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 204 # 300-12", "SUBA", Locality.Suba, LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 204 Este # 300-12", "BOGOTA", null, LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 205 # 300-12", "BOGOTA", null, LocalityAlerts.AddressNotFound)]
+    public void Review_BlockOnlyExistsWithAQuadrant_AssumesItWasForgotten(
+        string address, string written, Locality? correction, string alert)
+    {
+        var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, written);
+
+        result.Should().Be(new LocalityAssignment(correction, alert));
     }
 
     [Theory]

@@ -106,7 +106,23 @@ public sealed class LocalityReviewer(
             return Resolve(nearest.Locality, written, LocalityAlerts.PlateNotFound);
         }
 
-        return ReviewUnknownBlock([key], named);
+        return FindForgottenQuadrant(key, plates) is { } found && named.All(locality => locality == found)
+            ? Resolve(found, written, LocalityAlerts.CheckQuadrant)
+            : ReviewUnknownBlock([key], named);
+    }
+
+    /// <summary>
+    /// Finds the locality of a block that only exists with a Sur or Este that was not written.
+    /// </summary>
+    private static Locality? FindForgottenQuadrant(AddressKey key, IReadOnlyList<Plate> plates)
+    {
+        var localities = plates
+            .Where(plate => KeepsQuadrants(plate, key))
+            .GroupBy(plate => (plate.IsSouth, plate.IsEast))
+            .Select(side => FindNearest(side, key)!.Locality)
+            .Distinct()
+            .ToList();
+        return localities.Count == 1 ? localities[0] : null;
     }
 
     /// <summary>

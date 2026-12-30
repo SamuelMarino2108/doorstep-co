@@ -197,7 +197,7 @@ estimate from the closest block.
 |---|---|
 | `Dirección incompleta` | Blank, unreadable, or without a crossing road or plate number; the locality, if any, is the written one |
 | `Otro municipio` | The row names another municipality |
-| `Revisar Sur o Este` | The address seems to lack Sur or Este, or the written locality fits another version of it |
+| `Revisar Sur o Este` | The address seems to lack Sur or Este (its block may only exist with them), or the written locality fits another version of it |
 | `Localidad no coincide` | The address text names a locality other than the one of its plate |
 | `Límite de localidad` | The same plate appears in two localities |
 | `Otra localidad` | The written locality was replaced |
@@ -209,8 +209,8 @@ column or in the address. If two different ones are named, `ARREGLO` stays blank
 neighborhoods ("avenida Suba", "barrio Kennedy") do not count.
 
 The estimate takes the closest known block along the road or its crossing road, up to 10 roads away. Hiding 749 real
-crossings and estimating their 4,568 addresses, it was right in 95% of the answers, and left 1% blank. Farther than
-that it is no better than a guess, so `ARREGLO` stays blank.
+crossings and estimating the 4,381 addresses that were then not found, it was right in 95% of the answers, and left 1%
+blank. Farther than that it is no better than a guess, so `ARREGLO` stays blank.
 
 `Placa no encontrada` and `Dirección no encontrada` do not mean the address is wrong: new, rural and informal
 plates are often missing. `POST /localities` does the same for one address:
