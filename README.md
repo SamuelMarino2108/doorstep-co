@@ -184,7 +184,7 @@ Upload a `.csv` or `.xlsx` file with a `DIRECCION` column and, optionally, a `LO
 
 | Column | Content |
 |---|---|
-| `ARREGLO` | The right locality, only when it differs from the written one |
+| `ARREGLO` | The right locality, only when it differs from the written one. When the address cannot be located, the written one is repeated here |
 | `ALERTAS` | What to review, one text per row; empty when there is nothing to review |
 
 When the file has no `LOCALIDAD` column, it is added too, with the same value as `ARREGLO`.
@@ -195,14 +195,18 @@ estimate from the closest block.
 
 | `ALERTAS` | Meaning |
 |---|---|
-| `Dirección incompleta` | Blank, unreadable, or without a crossing road or plate number |
+| `Dirección incompleta` | Blank, unreadable, or without a crossing road or plate number; the locality, if any, is the written one |
 | `Otro municipio` | The row names another municipality |
 | `Revisar Sur o Este` | The address seems to lack Sur or Este, or the written locality fits another version of it |
 | `Localidad no coincide` | The address text names a locality other than the one of its plate |
 | `Límite de localidad` | The same plate appears in two localities |
 | `Otra localidad` | The written locality was replaced |
 | `Placa no encontrada` | Unknown plate; the locality is the one of the nearest plate on the block |
-| `Dirección no encontrada` | Neither the plate nor its block is known; the locality, if any, is an estimate |
+| `Dirección no encontrada` | Neither the plate nor its block is known; the locality is the written one or, without it, an estimate |
+
+For `Dirección incompleta` and `Dirección no encontrada`, the written locality is the only one named in the `LOCALIDAD`
+column or in the address. If two different ones are named, `ARREGLO` stays blank. Names of roads, buildings and
+neighborhoods ("avenida Suba", "barrio Kennedy") do not count.
 
 The estimate takes the closest known block along the road or its crossing road, up to 10 roads away. Hiding 749 real
 crossings and estimating their 4,568 addresses, it was right in 95% of the answers, and left 1% blank. Farther than
