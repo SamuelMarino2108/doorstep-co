@@ -11,7 +11,7 @@ public sealed class BatchFileTests
     [InlineData("Pedidos.CSV", "Pedidos-normalizada.CSV")]
     public void Normalize_CsvFile_ReturnsCsvWithSuffixedName(string fileName, string expectedName)
     {
-        var result = BatchFile.Normalize(fileName, Encoding.UTF8.GetBytes("DIRECCION\ncll 1 # 2-3\n"));
+        var result = Normalize(fileName, Encoding.UTF8.GetBytes("DIRECCION\ncll 1 # 2-3\n"));
 
         result.FileName.Should().Be(expectedName);
         result.ContentType.Should().Be("text/csv");
@@ -28,7 +28,7 @@ public sealed class BatchFileTests
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
 
-        var result = BatchFile.Normalize("pedidos.xlsx", stream.ToArray());
+        var result = Normalize("pedidos.xlsx", stream.ToArray());
 
         result.FileName.Should().Be("pedidos-normalizada.xlsx");
         result.ContentType.Should().Be("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -40,8 +40,11 @@ public sealed class BatchFileTests
     [InlineData("pedidos")]
     public void Normalize_UnsupportedExtension_ThrowsBatchFileException(string fileName)
     {
-        var act = () => BatchFile.Normalize(fileName, [1, 2, 3]);
+        var act = () => Normalize(fileName, [1, 2, 3]);
 
         act.Should().Throw<BatchFileException>().Which.Error.Should().Be(BatchError.UnsupportedFileType);
     }
+
+    private static ProcessedFile Normalize(string fileName, byte[] content) =>
+        BatchFile.Process(fileName, content, NormalizeProcess.Instance);
 }

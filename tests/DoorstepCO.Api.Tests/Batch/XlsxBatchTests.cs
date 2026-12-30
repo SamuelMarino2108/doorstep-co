@@ -13,7 +13,7 @@ public sealed class XlsxBatchTests
             [1, "cll 59 a bis sur # 80-12", "Bogotá"],
             [2, "frente al parque", "Cali"]);
 
-        using var output = Open(XlsxBatch.Normalize(input));
+        using var output = Open(Normalize(input));
 
         var sheet = output.Worksheet(1);
         sheet.Cell(1, 4).GetString().Should().Be("NORMALIZADA");
@@ -37,7 +37,7 @@ public sealed class XlsxBatchTests
     {
         var input = CreateWorkbook([header], ["cra 7 # 10-20"]);
 
-        using var output = Open(XlsxBatch.Normalize(input));
+        using var output = Open(Normalize(input));
 
         output.Worksheet(1).Cell(2, 2).GetString().Should().Be("CRA 7 10 20");
     }
@@ -51,7 +51,7 @@ public sealed class XlsxBatchTests
         sheet.Cell(1, 1).Style.Font.Bold = true;
         sheet.Cell(2, 1).Value = "cll 1 # 2-3";
 
-        using var output = Open(XlsxBatch.Normalize(Save(workbook)));
+        using var output = Open(Normalize(Save(workbook)));
 
         output.Worksheet(1).Cell(1, 2).Style.Font.Bold.Should().BeTrue();
         output.Worksheet(1).Cell(1, 4).Style.Font.Bold.Should().BeTrue();
@@ -63,7 +63,7 @@ public sealed class XlsxBatchTests
     {
         var input = CreateWorkbook(["DIRECCION", "ID"], ["", 1], ["cll 1 # 2-3", 2]);
 
-        using var output = Open(XlsxBatch.Normalize(input));
+        using var output = Open(Normalize(input));
 
         var sheet = output.Worksheet(1);
         sheet.Cell(2, 3).IsEmpty().Should().BeTrue();
@@ -77,7 +77,7 @@ public sealed class XlsxBatchTests
     {
         var input = CreateWorkbook(["ID", "CIUDAD"], [1, "Cali"]);
 
-        var act = () => XlsxBatch.Normalize(input);
+        var act = () => Normalize(input);
 
         act.Should().Throw<BatchFileException>().Which.Error.Should().Be(BatchError.MissingAddressColumn);
     }
@@ -88,7 +88,7 @@ public sealed class XlsxBatchTests
         using var workbook = new XLWorkbook();
         workbook.AddWorksheet("Hoja1");
 
-        var act = () => XlsxBatch.Normalize(Save(workbook));
+        var act = () => Normalize(Save(workbook));
 
         act.Should().Throw<BatchFileException>().Which.Error.Should().Be(BatchError.EmptyFile);
     }
@@ -96,7 +96,7 @@ public sealed class XlsxBatchTests
     [Fact]
     public void Normalize_NotAnXlsxFile_ThrowsBatchFileException()
     {
-        var act = () => XlsxBatch.Normalize("DIRECCION\ncll 1 # 2-3\n"u8.ToArray());
+        var act = () => Normalize("DIRECCION\ncll 1 # 2-3\n"u8.ToArray());
 
         act.Should().Throw<BatchFileException>().Which.Error.Should().Be(BatchError.UnreadableFile);
     }
@@ -124,4 +124,6 @@ public sealed class XlsxBatchTests
     }
 
     private static XLWorkbook Open(byte[] content) => new(new MemoryStream(content));
+
+    private static byte[] Normalize(byte[] content) => XlsxBatch.Process(content, NormalizeProcess.Instance);
 }

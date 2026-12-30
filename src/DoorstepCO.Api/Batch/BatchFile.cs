@@ -1,7 +1,7 @@
 namespace DoorstepCO.Api.Batch;
 
 /// <summary>
-/// Normalizes the addresses of an uploaded file, choosing the format from its extension.
+/// Processes an uploaded file, choosing the format from its extension.
 /// </summary>
 internal static class BatchFile
 {
@@ -11,21 +11,20 @@ internal static class BatchFile
     private const string XlsxExtension = ".xlsx";
     private const string CsvContentType = "text/csv";
     private const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    private const string OutputSuffix = "-normalizada";
 
-    public static NormalizedFile Normalize(string fileName, byte[] content)
+    public static ProcessedFile Process(string fileName, byte[] content, BatchProcess process)
     {
         var extension = Path.GetExtension(fileName);
-        var outputName = Path.GetFileNameWithoutExtension(fileName) + OutputSuffix + extension;
+        var outputName = Path.GetFileNameWithoutExtension(fileName) + process.OutputSuffix + extension;
 
         if (string.Equals(extension, CsvExtension, StringComparison.OrdinalIgnoreCase))
         {
-            return new NormalizedFile(CsvBatch.Normalize(content), CsvContentType, outputName);
+            return new ProcessedFile(CsvBatch.Process(content, process), CsvContentType, outputName);
         }
 
         if (string.Equals(extension, XlsxExtension, StringComparison.OrdinalIgnoreCase))
         {
-            return new NormalizedFile(XlsxBatch.Normalize(content), XlsxContentType, outputName);
+            return new ProcessedFile(XlsxBatch.Process(content, process), XlsxContentType, outputName);
         }
 
         throw new BatchFileException(BatchError.UnsupportedFileType);

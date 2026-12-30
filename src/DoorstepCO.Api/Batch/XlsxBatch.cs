@@ -3,47 +3,41 @@ using ClosedXML.Excel;
 namespace DoorstepCO.Api.Batch;
 
 /// <summary>
-/// Normalizes the addresses of the first worksheet of an Excel (.xlsx) file.
+/// Processes the rows of the first worksheet of an Excel (.xlsx) file.
 /// </summary>
 internal static class XlsxBatch
 {
     /// <summary>
-    /// Returns the workbook with a NORMALIZADA column appended to the right of the used range of its first
+    /// Returns the workbook with the result columns appended to the right of the used range of its first
     /// worksheet. The first non-empty row is the header row; everything else in the workbook is kept.
     /// </summary>
-    public static byte[] Normalize(byte[] content)
+    public static byte[] Process(byte[] content, BatchProcess process)
     {
         using var workbook = Open(content);
         var sheet = workbook.Worksheet(1);
         var headerRow = sheet.FirstRowUsed() ?? throw new BatchFileException(BatchError.EmptyFile);
 
         var headerCells = headerRow.CellsUsed().ToList();
-        var addressIndex = BatchColumns.FindAddressColumn([.. headerCells.Select(cell => cell.GetFormattedString())]);
-        if (addressIndex < 0)
+        var inputColumns = BatchColumns
+            .FindAll([.. headerCells.Select(cell => cell.GetFormattedString())], process.InputHeaders)
+            .Select(index => headerCells[index].Address.ColumnNumber)
+            .ToList();
+        var firstResultColumn = sheet.LastColumnUsed()!.ColumnNumber() + 1;
+        for (var i = 0; i < process.ResultHeaders.Count; i++)
         {
-            throw new BatchFileException(BatchError.MissingAddressColumn);
-        }
-
-        var addressColumn = headerCells[addressIndex].Address.ColumnNumber;
-        var normalizedColumn = sheet.LastColumnUsed()!.ColumnNumber() + 1;
-        var confidenceColumn = normalizedColumn + 1;
-        var issuesColumn = normalizedColumn + 2;
-        for (var i = 0; i < BatchColumns.ResultHeaders.Count; i++)
-        {
-            var header = headerRow.Cell(normalizedColumn + i);
-            header.Value = BatchColumns.ResultHeaders[i];
+            var header = headerRow.Cell(firstResultColumn + i);
+            header.Value = process.ResultHeaders[i];
             header.Style = headerCells[^1].Style;
         }
 
         var lastRow = sheet.LastRowUsed()!.RowNumber();
         for (var row = headerRow.RowNumber() + 1; row <= lastRow; row++)
         {
-            var result = BatchColumns.Evaluate(sheet.Cell(row, addressColumn).GetFormattedString());
-            SetIfNotEmpty(sheet.Cell(row, normalizedColumn), result.Normalized);
-            SetIfNotEmpty(sheet.Cell(row, issuesColumn), result.Issues);
-            if (result.Confidence is { } confidence)
+            var results = process.Evaluate(
+                [.. inputColumns.Select(column => sheet.Cell(row, column).GetFormattedString())]);
+            for (var i = 0; i < results.Count; i++)
             {
-                sheet.Cell(row, confidenceColumn).Value = confidence;
+                SetIfNotEmpty(sheet, row, firstResultColumn + i, results[i]);
             }
         }
 
@@ -52,11 +46,15 @@ internal static class XlsxBatch
         return output.ToArray();
     }
 
-    private static void SetIfNotEmpty(IXLCell cell, string value)
+    private static void SetIfNotEmpty(IXLWorksheet sheet, int row, int column, BatchCell cell)
     {
-        if (value.Length > 0)
+        if (cell.Number is { } number)
         {
-            cell.Value = value;
+            sheet.Cell(row, column).Value = number;
+        }
+        else if (cell.Text.Length > 0)
+        {
+            sheet.Cell(row, column).Value = cell.Text;
         }
     }
 

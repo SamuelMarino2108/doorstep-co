@@ -45,7 +45,7 @@ app.MapPost("/normalize/batch", async (IFormFile file, CancellationToken cancell
 
             using var stream = new MemoryStream();
             await file.CopyToAsync(stream, cancellationToken);
-            var result = BatchFile.Normalize(file.FileName, stream.ToArray());
+            var result = BatchFile.Process(file.FileName, stream.ToArray(), NormalizeProcess.Instance);
             return Results.File(result.Content, result.ContentType, result.FileName);
         }
         catch (BatchFileException exception)
