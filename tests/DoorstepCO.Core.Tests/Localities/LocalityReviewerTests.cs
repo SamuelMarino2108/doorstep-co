@@ -65,6 +65,19 @@ public sealed class LocalityReviewerTests
     }
 
     [Theory]
+    [InlineData("Carrera 200 # 300-16 Sur", Locality.Usme, LocalityAlerts.PlateNotFound)]
+    [InlineData("Carrera 200 Este # 300-50 Sur", Locality.SanCristobal, null)]
+    [InlineData("Carrera 200 Este # 300-16", null, LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 200 Este # 300-40", null, LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 200 Este # 300-50", Locality.SanCristobal, LocalityAlerts.CheckQuadrant)]
+    public void Review_WrittenQuadrant_IsNeverDropped(string address, Locality? correction, string? alert)
+    {
+        var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, "BOGOTA");
+
+        result.Should().Be(new LocalityAssignment(correction, alert));
+    }
+
+    [Theory]
     [InlineData("Avenida 201 # 300-10", Locality.Fontibon, null)]
     [InlineData("Avenida 202 # 300-12", Locality.Engativa, null)]
     [InlineData("Avenida 202 # 300-14", null, LocalityAlerts.AddressNotFound)]

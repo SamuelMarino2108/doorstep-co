@@ -195,7 +195,7 @@ estimate from the closest block.
 |---|---|
 | `Dirección incompleta` | Blank, unreadable, or without a crossing road or plate number |
 | `Otro municipio` | The row names another municipality |
-| `Revisar Sur o Este` | The address seems to have a missing or extra Sur or Este |
+| `Revisar Sur o Este` | The address seems to lack Sur or Este, or the written locality fits another version of it |
 | `Localidad no coincide` | The address text names a locality other than the one of its plate |
 | `Límite de localidad` | The same plate appears in two localities |
 | `Otra localidad` | The written locality was replaced |

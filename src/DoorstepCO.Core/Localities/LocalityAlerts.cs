@@ -11,7 +11,7 @@ public static class LocalityAlerts
     /// <summary>The row names a municipality other than Bogotá.</summary>
     public const string OtherMunicipality = "Otro municipio";
 
-    /// <summary>The address seems to have a missing or extra Sur or Este.</summary>
+    /// <summary>The address seems to lack Sur or Este, or the written locality fits another version.</summary>
     public const string CheckQuadrant = "Revisar Sur o Este";
 
     /// <summary>The address text names a locality other than the one of its plate.</summary>

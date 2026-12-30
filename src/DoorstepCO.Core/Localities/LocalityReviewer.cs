@@ -87,7 +87,7 @@ public sealed class LocalityReviewer(
         AddressKey key, IReadOnlyList<Plate> plates, Locality? written)
     {
         var otherVersions = plates
-            .Where(plate => plate.Number == key.PlateNumber)
+            .Where(plate => plate.Number == key.PlateNumber && KeepsQuadrants(plate, key))
             .Select(plate => plate.Locality)
             .Distinct()
             .ToList();
@@ -135,6 +135,13 @@ public sealed class LocalityReviewer(
 
     private static bool IsSameSide(Plate plate, AddressKey key) =>
         plate.IsSouth == key.IsSouth && plate.IsEast == key.IsEast;
+
+    /// <summary>
+    /// Whether the plate has every quadrant that was written. People often forget Sur or Este, but hardly ever
+    /// make them up, so a plate without them is another address.
+    /// </summary>
+    private static bool KeepsQuadrants(Plate plate, AddressKey key) =>
+        (plate.IsSouth || !key.IsSouth) && (plate.IsEast || !key.IsEast);
 
     private static LocalityAssignment Resolve(Locality found, Locality? written, string? alert) =>
         found == written ? _nothingToReview with { Alert = alert } : new(found, alert);
