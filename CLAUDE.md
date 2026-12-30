@@ -16,7 +16,8 @@ Scope: Bogotá only (since 0.3.0). Addresses from other cities or municipalities
 
 - .NET 8 (C# 12), nullable reference types enabled, implicit usings enabled
 - `DoorstepCO.Core`: class library, published as a NuGet package, **zero external dependencies**
-- `DoorstepCO.Api`: ASP.NET Core Minimal API, Swagger/OpenAPI, ClosedXML for `.xlsx` files, static web UI in `wwwroot`
+- `DoorstepCO.Api`: ASP.NET Core Minimal API, Swagger/OpenAPI, ClosedXML for `.xlsx` files, Microsoft.Data.Sqlite for the
+  plate database, static web UI in `wwwroot`
 - Tests: xUnit + FluentAssertions
 - CI: GitHub Actions (restore, build, test on every push and PR)
 - Docker for the API
@@ -115,5 +116,5 @@ Do not add new projects or top-level folders without asking first.
    with a `NORMALIZADA` column out), web UI, Swagger, Dockerfile
 7. Release: NuGet package, README with examples and badges
 8. Bogotá localities (0.3.0): `POST /localities/batch` (`.csv` or `.xlsx` with `DIRECCION` and `LOCALIDAD` in →
-   same file with `ARREGLO` and `ALERTAS` columns out), rule-based locality classifier, and a local-only list of
-   verified addresses (off by default, never enabled on the public demo)
+   same file with `ARREGLO` and `ALERTAS` columns out), official plates from Bogotá's cadastre in a bundled SQLite
+   database, and a local-only list of verified addresses (off by default, never enabled on the public demo)
