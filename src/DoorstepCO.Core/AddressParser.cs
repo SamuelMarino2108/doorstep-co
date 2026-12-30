@@ -18,7 +18,7 @@ public static class AddressParser
     /// <returns><see langword="true"/> when the input was parsed; otherwise <see langword="false"/>.</returns>
     public static bool TryParse(string input, [NotNullWhen(true)] out Address? address)
     {
-        if (Parse(input) is { UnrecognizedText.Length: 0 } outcome)
+        if (Parse(input) is { UnrecognizedText.Length: 0, TextBefore.Length: 0 } outcome)
         {
             address = outcome.Address;
             return true;
@@ -29,14 +29,63 @@ public static class AddressParser
     }
 
     /// <summary>
-    /// Like <see cref="TryParse(string, out Address?)"/>, but tolerates unrecognized text after the address: it
+    /// Like <see cref="TryParse(string, out Address?)"/>, but tolerates unrecognized text around the address: it
     /// returns the recognized part and the normalized tokens that were left over, or <see langword="null"/> when
-    /// the input does not start with an address.
+    /// the input has no address.
     /// </summary>
     internal static ParseOutcome? Parse(string input)
     {
         var tokens = AddressTokenizer.Tokenize(input, out var afterComma);
-        var position = 0;
+        return ParseFrom(tokens, afterComma, start: 0) ?? ParseAfterOtherText(tokens, afterComma);
+    }
+
+    /// <summary>
+    /// Finds an address written after other text ("cc el roble calle 59 # 80-12"). The first road with a number
+    /// decides: when it is incomplete, a later one is not taken for the address. Words such as "calle" inside a
+    /// name ("conjunto calle real") have no number and are skipped.
+    /// </summary>
+    private static ParseOutcome? ParseAfterOtherText(IReadOnlyList<string> tokens, IReadOnlySet<int> afterComma)
+    {
+        for (var start = 0; start < tokens.Count; start++)
+        {
+            string? misspelled = null;
+            if (!TryMatchRoadType(tokens, start, out _, ref misspelled))
+            {
+                continue;
+            }
+
+            if (start > 0 && ParseFrom(tokens, afterComma, start) is { Address.Road.Name: null } outcome)
+            {
+                return AddTextBefore(outcome, [.. tokens.Take(start)]);
+            }
+
+            var next = start + 1;
+            if (TryReadNumber(tokens, ref next, out _) || TryMatchRoadType(tokens, next, out _, ref misspelled))
+            {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    private static ParseOutcome AddTextBefore(ParseOutcome outcome, IReadOnlyList<string> before)
+    {
+        var stop = ComplementReader.ReadValid(before, 0, out var complements);
+        return outcome with
+        {
+            Address = outcome.Address with { Complements = [.. complements, .. outcome.Address.Complements] },
+            TextBefore = JoinWords(before.Skip(stop).Take(LocationSuffixStart(before, stop) - stop)),
+            SurroundingText = JoinWords([.. before.Skip(stop), .. outcome.SurroundingText.Split(' ')]),
+        };
+    }
+
+    private static string JoinWords(IEnumerable<string> tokens) =>
+        string.Join(' ', tokens.Where(token => token.Length > 0 && char.IsLetterOrDigit(token[0])));
+
+    private static ParseOutcome? ParseFrom(IReadOnlyList<string> tokens, IReadOnlySet<int> afterComma, int start)
+    {
+        var position = start;
 
         var quadrants = new List<(Quadrant Quadrant, bool WrittenOnRoad)>();
 
@@ -122,12 +171,12 @@ public static class AddressParser
         }
 
         position++;
-        var secondMisspelled = misspelled;
-        if (TryMatchRoadType(tokens, position, out var second, ref secondMisspelled)
-            && RoadTypeKeywords.TryCombine(roadType, second, out var compound))
+        var nextMisspelled = misspelled;
+        while (TryMatchRoadType(tokens, position, out var next, ref nextMisspelled)
+            && RoadTypeKeywords.TryCombine(roadType, next, out var combined))
         {
-            roadType = compound;
-            misspelled = secondMisspelled;
+            roadType = combined;
+            misspelled = nextMisspelled;
             position++;
         }
 

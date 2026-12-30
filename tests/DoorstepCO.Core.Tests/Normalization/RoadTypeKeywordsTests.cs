@@ -31,6 +31,18 @@ public sealed class RoadTypeKeywordsTests
     [InlineData("circunvalar", RoadType.Circunvalar)]
     [InlineData("circunv", RoadType.Circunvalar)]
     [InlineData("cv", RoadType.Circunvalar)]
+    [InlineData("call", RoadType.Calle)]
+    [InlineData("crr", RoadType.Carrera)]
+    [InlineData("crra", RoadType.Carrera)]
+    [InlineData("krra", RoadType.Carrera)]
+    [InlineData("dgl", RoadType.Diagonal)]
+    [InlineData("transv", RoadType.Transversal)]
+    [InlineData("trans", RoadType.Transversal)]
+    [InlineData("tranv", RoadType.Transversal)]
+    [InlineData("trasv", RoadType.Transversal)]
+    [InlineData("trsv", RoadType.Transversal)]
+    [InlineData("trv", RoadType.Transversal)]
+    [InlineData("avd", RoadType.Avenida)]
     public void TryGetRoadType_KnownKeyword_ReturnsRoadType(string keyword, RoadType expected)
     {
         var found = RoadTypeKeywords.TryGetRoadType(keyword, out var roadType);
@@ -92,7 +104,6 @@ public sealed class RoadTypeKeywordsTests
 
     [Theory]
     [InlineData(RoadType.Calle, RoadType.Carrera)]
-    [InlineData(RoadType.Avenida, RoadType.Avenida)]
     [InlineData(RoadType.Avenida, RoadType.Diagonal)]
     [InlineData(RoadType.Avenida, RoadType.AvenidaCalle)]
     public void TryCombine_OtherPair_ReturnsFalse(RoadType first, RoadType second)

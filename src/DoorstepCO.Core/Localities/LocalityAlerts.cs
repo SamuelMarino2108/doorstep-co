@@ -11,7 +11,7 @@ public static class LocalityAlerts
     /// <summary>The row names a municipality other than Bogotá.</summary>
     public const string OtherMunicipality = "Otro municipio";
 
-    /// <summary>The address seems to have a missing or extra Sur or Este.</summary>
+    /// <summary>The address seems to lack Sur or Este, or the written locality fits another version.</summary>
     public const string CheckQuadrant = "Revisar Sur o Este";
 
     /// <summary>The address text names a locality other than the one of its plate.</summary>
@@ -26,6 +26,8 @@ public static class LocalityAlerts
     /// <summary>The plate is unknown; the locality comes from the nearest plate on the same block.</summary>
     public const string PlateNotFound = "Placa no encontrada";
 
-    /// <summary>Neither the plate nor its block is known.</summary>
+    /// <summary>
+    /// Neither the plate nor its block is known; the locality, if any, is estimated from the closest block.
+    /// </summary>
     public const string AddressNotFound = "Dirección no encontrada";
 }

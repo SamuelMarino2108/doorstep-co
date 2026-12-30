@@ -13,13 +13,29 @@ namespace DoorstepCO.Core.Localities;
 /// <param name="IsEast">Whether Este was written anywhere in the address.</param>
 public sealed record AddressKey(string Road, string Cross, int PlateNumber, bool IsSouth, bool IsEast)
 {
+    internal const string Bis = "BIS";
+
     private const string Calle = "CL";
     private const string Carrera = "KR";
     private const string Diagonal = "DG";
     private const string Transversal = "TV";
-    private const string Bis = "BIS";
-
     private const int Avenida68 = 68;
+
+    /// <summary>
+    /// Whether the main road runs like a calle, so its crossing roads are carreras.
+    /// </summary>
+    internal bool IsCalle =>
+        Road.StartsWith(Calle, StringComparison.Ordinal) || Road.StartsWith(Diagonal, StringComparison.Ordinal);
+
+    /// <summary>
+    /// The main road without its type, e.g. "11C".
+    /// </summary>
+    internal string RoadDesignation => Road[Calle.Length..];
+
+    /// <summary>
+    /// The crossing road written as a main road, e.g. "CL22F".
+    /// </summary>
+    internal string CrossingRoad => (IsCalle ? Carrera : Calle) + Cross;
 
     /// <summary>
     /// Returns the keys an address may have. There are two for an avenida that does not say whether it is a calle

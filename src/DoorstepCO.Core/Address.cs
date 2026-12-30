@@ -16,7 +16,7 @@ public sealed record Address(RoadType RoadType, RoadNumber Road, RoadNumber Cros
     public IReadOnlyList<Complement> Complements { get; init; } = [];
 
     /// <summary>
-    /// Uppercase text written after the address that could not be recognized ("FRENTE AL PARQUE" in
+    /// Uppercase text written around the address that could not be recognized ("FRENTE AL PARQUE" in
     /// "Calle 59 # 80-12 frente al parque"), kept so no delivery detail is lost, or <see langword="null"/> when
     /// there is none.
     /// </summary>

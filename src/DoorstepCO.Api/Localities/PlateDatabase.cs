@@ -11,6 +11,15 @@ internal sealed class PlateDatabase
     private const string FindPlatesSql =
         "SELECT placa, sur, este, localidad, dudosa FROM placas WHERE via = $road AND cruce = $cross";
 
+    private const string FindBlocksSql = """
+        SELECT cruce, sur, este, localidad, MAX(plates)
+        FROM (
+            SELECT cruce, sur, este, localidad, COUNT(*) AS plates
+            FROM placas WHERE via = $road
+            GROUP BY cruce, sur, este, localidad)
+        GROUP BY cruce, sur, este
+        """;
+
     private readonly string _connectionString;
 
     public PlateDatabase(string path)
@@ -52,5 +61,27 @@ internal sealed class PlateDatabase
         }
 
         return plates;
+    }
+
+    /// <summary>
+    /// Returns the blocks of a road, each with the locality of most of its plates.
+    /// </summary>
+    public IReadOnlyList<Block> FindBlocks(string road)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = FindBlocksSql;
+        command.Parameters.AddWithValue("$road", road);
+
+        using var reader = command.ExecuteReader();
+        var blocks = new List<Block>();
+        while (reader.Read())
+        {
+            blocks.Add(new Block(
+                reader.GetString(0), reader.GetBoolean(1), reader.GetBoolean(2), (Locality)reader.GetInt32(3)));
+        }
+
+        return blocks;
     }
 }

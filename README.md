@@ -41,6 +41,7 @@ To explore and try the API, open **[Swagger UI](https://doorstep-co.onrender.com
 | Complements | apartamento, torre, interior, bloque, casa, manzana, lote, oficina, local, piso, bodega, consultorio, etapa, sector |
 | Named complements | conjunto, edificio, barrio, urbanización: `edificio el roble` → `ED EL ROBLE` |
 | Trailing city or department | `cra 7 # 10-20, Bogotá D.C.` → `CRA 7 10 20` |
+| Text before the address | `cc el roble calle 59 # 80-12` → `CL 59 80 12 CC EL ROBLE`, flagged `TextBeforeAddress` |
 | Complement-only addresses | `mz 4 casa 12` → `MZ 4 CA 12`, flagged as non-standard |
 | Rural addresses | vereda, finca, km... flagged as non-standard |
 
@@ -74,6 +75,7 @@ result.Address;     // RoadType, Road, Cross, PlateNumber, Complements and Remar
 | `NonStandardAddress` | No road, only complements, e.g. `mz 4 casa 12` | 0.8 |
 | `ZeroNumber` | The road, crossing road or plate number is 0 | 0.4 |
 | `UnrecognizedText` | Trailing text was not recognized; it is kept at the end of `Normalized` | 0.3 |
+| `TextBeforeAddress` | Text before the address was not recognized; it is kept at the end of `Normalized` | 0.3 |
 | `IncompleteComplement` | A complement has no value, e.g. `... apto`; the text is kept at the end of `Normalized` | 0.3 |
 | `RoadNumberOutOfRange` | The calle is above 245 or the carrera above 160 (Sur and Este included) | 0.3 |
 | `PlateNumberOutOfRange` | The plate number is greater than 250 | 0.3 |
@@ -182,24 +184,33 @@ Upload a `.csv` or `.xlsx` file with a `DIRECCION` column and, optionally, a `LO
 
 | Column | Content |
 |---|---|
-| `ARREGLO` | The right locality, only when it differs from the written one |
+| `ARREGLO` | The right locality, only when it differs from the written one. When the address cannot be located, the written one is repeated here |
 | `ALERTAS` | What to review, one text per row; empty when there is nothing to review |
 
 When the file has no `LOCALIDAD` column, it is added too, with the same value as `ARREGLO`.
 
 A blank or unknown `LOCALIDAD`, or `BOGOTA`, means the locality is not known. The locality comes from the first
-source that knows the address: the verified addresses, its exact plate, or the nearest plate on the same block.
+source that knows the address: the verified addresses, its exact plate, the nearest plate on the same block, or an
+estimate from the closest block.
 
 | `ALERTAS` | Meaning |
 |---|---|
-| `Dirección incompleta` | Blank, unreadable, or without a crossing road or plate number |
+| `Dirección incompleta` | Blank, unreadable, or without a crossing road or plate number; the locality, if any, is the written one |
 | `Otro municipio` | The row names another municipality |
-| `Revisar Sur o Este` | The address seems to have a missing or extra Sur or Este |
+| `Revisar Sur o Este` | The address seems to lack Sur or Este (its block may only exist with them), or the written locality fits another version of it |
 | `Localidad no coincide` | The address text names a locality other than the one of its plate |
 | `Límite de localidad` | The same plate appears in two localities |
 | `Otra localidad` | The written locality was replaced |
 | `Placa no encontrada` | Unknown plate; the locality is the one of the nearest plate on the block |
-| `Dirección no encontrada` | Neither the plate nor its block is known |
+| `Dirección no encontrada` | Neither the plate nor its block is known; the locality is the written one or, without it, an estimate |
+
+For `Dirección incompleta` and `Dirección no encontrada`, the written locality is the only one named in the `LOCALIDAD`
+column or in the address. If two different ones are named, `ARREGLO` stays blank. Names of roads, buildings and
+neighborhoods ("avenida Suba", "barrio Kennedy") do not count.
+
+The estimate takes the closest known block along the road or its crossing road, up to 10 roads away. Hiding 749 real
+crossings and estimating the 4,381 addresses that were then not found, it was right in 95% of the answers, and left 1%
+blank. Farther than that it is no better than a guess, so `ARREGLO` stays blank.
 
 `Placa no encontrada` and `Dirección no encontrada` do not mean the address is wrong: new, rural and informal
 plates are often missing. `POST /localities` does the same for one address:
@@ -256,6 +267,7 @@ Doorstep CO is now scoped to Bogotá. The public API only gains the
 - A dash can separate the crossing road: `carrera 10a - 25b - 40`. A comma no longer joins the crossing road and the
   plate number: `carrera 10 # 204, 305` is now unparseable.
 - `autopista norte` is read as `AK 45` and `avenida ciudad de cali` as `AK 86`.
+- An address is found after other text (`TextBeforeAddress`), and a repeated road type is read once: `calle calle 59`.
 - `59abis` and the road letter N (`78n # 38-10`) are recognized, as are `apart` and `dig`.
 
 ## Behavior changes in 0.2.0

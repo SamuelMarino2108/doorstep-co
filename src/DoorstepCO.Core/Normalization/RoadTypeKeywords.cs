@@ -14,6 +14,7 @@ internal static class RoadTypeKeywords
         ["cll"] = RoadType.Calle,
         ["cl"] = RoadType.Calle,
         ["clle"] = RoadType.Calle,
+        ["call"] = RoadType.Calle,
 
         ["carrera"] = RoadType.Carrera,
         ["cra"] = RoadType.Carrera,
@@ -21,6 +22,9 @@ internal static class RoadTypeKeywords
         ["kr"] = RoadType.Carrera,
         ["cr"] = RoadType.Carrera,
         ["carr"] = RoadType.Carrera,
+        ["crr"] = RoadType.Carrera,
+        ["crra"] = RoadType.Carrera,
+        ["krra"] = RoadType.Carrera,
         ["k"] = RoadType.Carrera,
 
         ["diagonal"] = RoadType.Diagonal,
@@ -28,15 +32,21 @@ internal static class RoadTypeKeywords
         ["dig"] = RoadType.Diagonal,
         ["dg"] = RoadType.Diagonal,
         ["dgn"] = RoadType.Diagonal,
+        ["dgl"] = RoadType.Diagonal,
 
         ["transversal"] = RoadType.Transversal,
         ["transv"] = RoadType.Transversal,
         ["trans"] = RoadType.Transversal,
+        ["tranv"] = RoadType.Transversal,
+        ["trasv"] = RoadType.Transversal,
+        ["trsv"] = RoadType.Transversal,
+        ["trv"] = RoadType.Transversal,
         ["tv"] = RoadType.Transversal,
         ["tr"] = RoadType.Transversal,
 
         ["avenida"] = RoadType.Avenida,
         ["avda"] = RoadType.Avenida,
+        ["avd"] = RoadType.Avenida,
         ["av"] = RoadType.Avenida,
         ["ave"] = RoadType.Avenida,
 
@@ -102,6 +112,19 @@ internal static class RoadTypeKeywords
         return true;
     }
 
-    public static bool TryCombine(RoadType first, RoadType second, out RoadType compound) =>
-        _compounds.TryGetValue((first, second), out compound);
+    /// <summary>
+    /// Joins two road types written in a row: a compound ("avenida calle") or a repetition ("calle calle",
+    /// "avenida calle calle").
+    /// </summary>
+    public static bool TryCombine(RoadType first, RoadType second, out RoadType combined)
+    {
+        if (_compounds.TryGetValue((first, second), out combined))
+        {
+            return true;
+        }
+
+        combined = first;
+        return first == second
+            || _compounds.Any(compound => compound.Value == first && compound.Key.Second == second);
+    }
 }

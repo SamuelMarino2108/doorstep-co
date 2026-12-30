@@ -75,6 +75,10 @@ public sealed class AddressParserTests
     [InlineData("circ. 3 # 66b-20", "CQ 3 66B 20")]
     [InlineData("Autopista 45 # 128-50", "AU 45 128 50")]
     [InlineData("Circunvalar 5 # 20-30", "CV 5 20 30")]
+    [InlineData("TRANSV 200A#300-14 APT 305", "TV 200A 300 14 AP 305")]
+    [InlineData("Transv. 200A # 300-22", "TV 200A 300 22")]
+    [InlineData("TRANSV200A#300-22", "TV 200A 300 22")]
+    [InlineData("Trv. 200A # 300-22", "TV 200A 300 22")]
     public void TryParse_KeywordAndSeparatorVariants_FormatsToStandardForm(string input, string expected)
     {
         var parsed = AddressParser.TryParse(input, out var address);
@@ -180,6 +184,32 @@ public sealed class AddressParserTests
     [InlineData("calle 59 80-a-12")]
     [InlineData("calle 59 - 80 - 12 - 5")]
     public void TryParse_DashOutsideMainRoadLetter_ReturnsFalse(string input)
+    {
+        AddressParser.TryParse(input, out _).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("calle calle 59 # 80-12", "CL 59 80 12")]
+    [InlineData("Calle Cll. 59 # 80-12", "CL 59 80 12")]
+    [InlineData("carrera carrera 7 # 32-16", "CRA 7 32 16")]
+    [InlineData("Cra cra cra 7 # 32-16", "CRA 7 32 16")]
+    [InlineData("Avenida Calle Calle 26 # 68-35", "AC 26 68 35")]
+    [InlineData("avenida avenida 26 # 68-35", "AV 26 68 35")]
+    [InlineData("Av av carrera 15 # 100-20", "AK 15 100 20")]
+    [InlineData("AK Carrera 15 # 100-20", "AK 15 100 20")]
+    [InlineData("Diagonal dg 40 # 20-10", "DG 40 20 10")]
+    public void TryParse_RepeatedRoadType_ReadsItOnce(string input, string expected)
+    {
+        var parsed = AddressParser.TryParse(input, out var address);
+
+        parsed.Should().BeTrue();
+        AddressFormatter.Format(address!).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("calle carrera 7 # 32-16")]
+    [InlineData("carrera calle 59 # 80-12")]
+    public void TryParse_ContradictoryRoadTypes_ReturnsFalse(string input)
     {
         AddressParser.TryParse(input, out _).Should().BeFalse();
     }
@@ -562,7 +592,6 @@ public sealed class AddressParserTests
     [InlineData("calle sur # 50-10")]
     [InlineData("av 68 sur este # 13-45")]
     [InlineData("calle carrera 26 # 68-35")]
-    [InlineData("avenida avenida 26 # 68-35")]
     [InlineData("av diagonal 40 # 20-10")]
     [InlineData("av calle carrera 26 # 68-35")]
     [InlineData("calle 59 # 80-12 apto")]
@@ -621,7 +650,6 @@ public sealed class AddressParserTests
     [InlineData("")]
     [InlineData("calle 59 # 80 frente al parque")]
     [InlineData("calle 59 frente # 80-12")]
-    [InlineData("frente calle 59 # 80-12")]
     [InlineData("av 68 sur este # 13-45")]
     public void Parse_IncompleteAddress_ReturnsFalse(string input)
     {
