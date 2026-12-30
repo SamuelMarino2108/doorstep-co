@@ -18,7 +18,8 @@ internal static class IssueMessages
             "A complement has no value or its value was not recognized; the text was kept as remarks.",
         IssueCode.CorrectedTypo => "The road type looked misspelled and was corrected.",
         IssueCode.RoadNumberOutOfRange =>
-            $"The road or crossing road number is greater than {AddressLimits.MaxRoadNumber}.",
+            $"The road or crossing road number is above Bogotá's limits (calle {AddressLimits.MaxCalleNumber}, "
+            + $"carrera {AddressLimits.MaxCarreraNumber}).",
         IssueCode.NonStandardAddress =>
             "The address has no road, only complements, and does not follow the standard urban nomenclature.",
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),

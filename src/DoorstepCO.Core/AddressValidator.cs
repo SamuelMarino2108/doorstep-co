@@ -52,7 +52,7 @@ public static class AddressValidator
             issues.Add(Issue(IssueCode.ZeroNumber));
         }
 
-        if (address.Road.Number > AddressLimits.MaxRoadNumber || address.Cross.Number > AddressLimits.MaxRoadNumber)
+        if (AddressLimits.IsRoadNumberOutOfRange(address))
         {
             issues.Add(Issue(IssueCode.RoadNumberOutOfRange));
         }
