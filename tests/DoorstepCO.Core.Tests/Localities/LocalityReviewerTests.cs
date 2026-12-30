@@ -59,7 +59,7 @@ public sealed class LocalityReviewerTests
     public void Review_EachRule_ReturnsCorrectionAndAlert(
         string? address, string written, Locality? correction, string? alert)
     {
-        var result = new LocalityReviewer(FindPlates).Review(address, written);
+        var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, written);
 
         result.Should().Be(new LocalityAssignment(correction, alert));
     }
@@ -70,7 +70,7 @@ public sealed class LocalityReviewerTests
     [InlineData("Avenida 202 # 300-14", null, LocalityAlerts.AddressNotFound)]
     public void Review_PlainAvenida_UsesTheOnlyRoadThatExists(string address, Locality? correction, string? alert)
     {
-        var result = new LocalityReviewer(FindPlates).Review(address, "BOGOTA");
+        var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, "BOGOTA");
 
         result.Should().Be(new LocalityAssignment(correction, alert));
     }
@@ -83,9 +83,41 @@ public sealed class LocalityReviewerTests
     {
         var verified = new VerifiedAddresses([new("KR 200 300 10", Locality.Bosa)]);
 
-        var result = new LocalityReviewer(FindPlates, verified).Review("Carrera 200 # 300-10 apto 5", written);
+        var result = new LocalityReviewer(FindPlates, FindBlocks, verified).Review("Carrera 200 # 300-10 apto 5", written);
 
         result.Should().Be(new LocalityAssignment(correction, null));
+    }
+
+    [Theory]
+    [InlineData("Carrera 200 # 303-10", "BOGOTA", Locality.Suba)]
+    [InlineData("Carrera 200 # 303-10", "SUBA", null)]
+    [InlineData("Carrera 200 # 303-10", "BOSA", Locality.Suba)]
+    [InlineData("Carrera 200 # 306C-10", "BOGOTA", Locality.Usaquen)]
+    [InlineData("Carrera 200 # 303-10 Sur", "BOGOTA", Locality.Usme)]
+    [InlineData("Carrera 200 # 318-10", "BOGOTA", null)]
+    [InlineData("Carrera 200 Este # 303-10", "BOGOTA", null)]
+    [InlineData("Carrera 203 # 300-10", "BOGOTA", Locality.Fontibon)]
+    [InlineData("Calle 303 # 200-10", "BOGOTA", Locality.Suba)]
+    [InlineData("Carrera 900 # 900-10", "BOGOTA", null)]
+    [InlineData("Avenida 303 # 200-10", "BOGOTA", Locality.Suba)]
+    public void Review_UnknownBlock_EstimatesFromTheClosestOneAndKeepsAlert(
+        string address, string written, Locality? correction)
+    {
+        var blocks = new Dictionary<string, IReadOnlyList<Block>>
+        {
+            ["KR200"] =
+            [
+                new("302", false, false, Locality.Suba),
+                new("307", false, false, Locality.Usaquen),
+                new("302", true, false, Locality.Usme),
+            ],
+            ["CL300"] = [new("201BIS", false, false, Locality.Fontibon)],
+        };
+
+        var result = new LocalityReviewer((_, _) => [], road => blocks.GetValueOrDefault(road, []))
+            .Review(address, written);
+
+        result.Should().Be(new LocalityAssignment(correction, LocalityAlerts.AddressNotFound));
     }
 
     [Fact]
@@ -102,4 +134,6 @@ public sealed class LocalityReviewerTests
 
     private static IReadOnlyList<Plate> FindPlates(string road, string cross) =>
         _plates.GetValueOrDefault((road, cross), []);
+
+    private static IReadOnlyList<Block> FindBlocks(string road) => [];
 }

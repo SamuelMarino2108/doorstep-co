@@ -26,6 +26,8 @@ public static class LocalityAlerts
     /// <summary>The plate is unknown; the locality comes from the nearest plate on the same block.</summary>
     public const string PlateNotFound = "Placa no encontrada";
 
-    /// <summary>Neither the plate nor its block is known.</summary>
+    /// <summary>
+    /// Neither the plate nor its block is known; the locality, if any, is estimated from the closest block.
+    /// </summary>
     public const string AddressNotFound = "Dirección no encontrada";
 }

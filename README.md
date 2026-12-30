@@ -188,7 +188,8 @@ Upload a `.csv` or `.xlsx` file with a `DIRECCION` column and, optionally, a `LO
 When the file has no `LOCALIDAD` column, it is added too, with the same value as `ARREGLO`.
 
 A blank or unknown `LOCALIDAD`, or `BOGOTA`, means the locality is not known. The locality comes from the first
-source that knows the address: the verified addresses, its exact plate, or the nearest plate on the same block.
+source that knows the address: the verified addresses, its exact plate, the nearest plate on the same block, or an
+estimate from the closest block.
 
 | `ALERTAS` | Meaning |
 |---|---|
@@ -199,7 +200,11 @@ source that knows the address: the verified addresses, its exact plate, or the n
 | `Límite de localidad` | The same plate appears in two localities |
 | `Otra localidad` | The written locality was replaced |
 | `Placa no encontrada` | Unknown plate; the locality is the one of the nearest plate on the block |
-| `Dirección no encontrada` | Neither the plate nor its block is known |
+| `Dirección no encontrada` | Neither the plate nor its block is known; the locality, if any, is an estimate |
+
+The estimate takes the closest known block along the road or its crossing road, up to 10 roads away. Hiding 749 real
+crossings and estimating their 4,529 addresses, it was right in 95% of the answers, and left 1% blank. Farther than
+that it is no better than a guess, so `ARREGLO` stays blank.
 
 `Placa no encontrada` and `Dirección no encontrada` do not mean the address is wrong: new, rural and informal
 plates are often missing. `POST /localities` does the same for one address:

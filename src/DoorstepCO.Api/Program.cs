@@ -89,7 +89,10 @@ if (verifiedAddresses is not null)
 app.Run();
 
 LocalityReviewer CreateReviewer() =>
-    new(plates.FindPlates, verifiedAddresses is null ? null : new VerifiedAddresses(verifiedAddresses.Load()));
+    new(
+        plates.FindPlates,
+        plates.FindBlocks,
+        verifiedAddresses is null ? null : new VerifiedAddresses(verifiedAddresses.Load()));
 
 static Task<IResult> ProcessFile(
     IFormFile file, Func<BatchProcess> createProcess, CancellationToken cancellationToken) =>

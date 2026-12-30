@@ -24,6 +24,26 @@ public sealed class PlateDatabaseTests(TestPlates plates) : IClassFixture<TestPl
     }
 
     [Fact]
+    public void FindBlocks_KnownRoad_ReturnsEveryBlockOnce()
+    {
+        var found = new PlateDatabase(plates.DatabasePath).FindBlocks("KR200");
+
+        found.Should().BeEquivalentTo<Block>(
+        [
+            new("300A", IsSouth: false, IsEast: false, Locality.Suba),
+            new("300A", IsSouth: true, IsEast: false, Locality.Usme),
+            new("301", IsSouth: false, IsEast: true, Locality.Kennedy),
+        ]);
+    }
+
+    [Fact]
+    public void FindBlocks_MixedBlock_ReturnsLocalityOfMostPlates()
+    {
+        new PlateDatabase(plates.DatabasePath).FindBlocks("KR210")
+            .Should().ContainSingle().Which.Locality.Should().Be(Locality.Bosa);
+    }
+
+    [Fact]
     public void Constructor_MissingFile_Throws()
     {
         var act = () => new PlateDatabase(Path.Combine(plates.Folder, "missing.db"));

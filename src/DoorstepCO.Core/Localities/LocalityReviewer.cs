@@ -7,11 +7,18 @@ namespace DoorstepCO.Core.Localities;
 /// Returns every plate at the crossing of a road and a crossing road, written as in <see cref="AddressKey"/>,
 /// with and without Sur and Este.
 /// </param>
+/// <param name="findBlocks">
+/// Returns every block of a road, written as in <see cref="AddressKey"/>, with and without Sur and Este.
+/// </param>
 /// <param name="verified">Addresses that take precedence over the plates, if any.</param>
 public sealed class LocalityReviewer(
-    Func<string, string, IReadOnlyList<Plate>> findPlates, VerifiedAddresses? verified = null)
+    Func<string, string, IReadOnlyList<Plate>> findPlates,
+    Func<string, IReadOnlyList<Block>> findBlocks,
+    VerifiedAddresses? verified = null)
 {
     private static readonly LocalityAssignment _nothingToReview = new(null, null);
+
+    private readonly LocalityEstimator _estimator = new(findBlocks);
 
     /// <summary>
     /// Reviews one row. The first rule that applies wins.
@@ -40,9 +47,10 @@ public sealed class LocalityReviewer(
             return new(null, LocalityAlerts.OtherMunicipality);
         }
 
-        if (FindBlock(AddressKey.CandidatesFor(outcome.Address)) is not var (key, plates))
+        var candidates = AddressKey.CandidatesFor(outcome.Address);
+        if (FindBlock(candidates) is not var (key, plates))
         {
-            return new(null, LocalityAlerts.AddressNotFound);
+            return ReviewUnknownBlock(candidates, written);
         }
 
         var exact = plates.FirstOrDefault(plate => plate.Number == key.PlateNumber && IsSameSide(plate, key));
@@ -75,7 +83,7 @@ public sealed class LocalityReviewer(
         return Resolve(exact.Locality, written, isReplaced ? LocalityAlerts.DifferentLocality : null);
     }
 
-    private static LocalityAssignment ReviewMissingPlate(
+    private LocalityAssignment ReviewMissingPlate(
         AddressKey key, IReadOnlyList<Plate> plates, Locality? written)
     {
         var otherVersions = plates
@@ -95,9 +103,14 @@ public sealed class LocalityReviewer(
             .ThenBy(plate => plate.Number)
             .FirstOrDefault();
         return nearest is null
-            ? new(null, LocalityAlerts.AddressNotFound)
+            ? ReviewUnknownBlock([key], written)
             : Resolve(nearest.Locality, written, LocalityAlerts.PlateNotFound);
     }
+
+    private LocalityAssignment ReviewUnknownBlock(IReadOnlyList<AddressKey> candidates, Locality? written) =>
+        _estimator.Estimate(candidates) is { } estimated
+            ? Resolve(estimated, written, LocalityAlerts.AddressNotFound)
+            : new(null, LocalityAlerts.AddressNotFound);
 
     /// <summary>
     /// Finds the plates of the only candidate that exists. When both a calle and a carrera do, the one that has

@@ -20,7 +20,10 @@ public sealed class TestPlates : IDisposable
             INSERT INTO placas VALUES
                 ('KR200', '300A', 10, 0, 0, 11, 0),
                 ('KR200', '300A', 10, 1, 0, 5, 1),
-                ('KR200', '301', 12, 0, 1, 8, 0);
+                ('KR200', '301', 12, 0, 1, 8, 0),
+                ('KR210', '300', 1, 0, 0, 5, 0),
+                ('KR210', '300', 3, 0, 0, 7, 0),
+                ('KR210', '300', 5, 0, 0, 7, 0);
             """;
         command.ExecuteNonQuery();
     }
