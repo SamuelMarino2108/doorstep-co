@@ -5,7 +5,7 @@ using DoorstepCO.Core.Validation;
 namespace DoorstepCO.Core;
 
 /// <summary>
-/// Validates free-text Colombian addresses: parses and normalizes them, detects issues and scores how likely they
+/// Validates free-text Bogotá addresses: parses and normalizes them, detects issues and scores how likely they
 /// are deliverable as written.
 /// </summary>
 public static class AddressValidator

@@ -4,10 +4,10 @@
     <RootNamespace>DoorstepCO.Core</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>DoorstepCO.Core</PackageId>
-    <Description>Parses, normalizes and validates free-text Colombian addresses.</Description>
+    <Description>Parses, normalizes and validates free-text addresses in Bogotá, Colombia.</Description>
     <Authors>Samuel Marino</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageTags>colombia;address;parser;normalization;logistics</PackageTags>
+    <PackageTags>bogota;colombia;address;parser;normalization;logistics</PackageTags>
     <Version>0.2.0</Version>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/SamuelMarino2108/doorstep-co</PackageProjectUrl>

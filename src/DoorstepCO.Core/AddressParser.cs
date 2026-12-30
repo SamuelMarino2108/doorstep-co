@@ -6,7 +6,7 @@ using DoorstepCO.Core.Parsing;
 namespace DoorstepCO.Core;
 
 /// <summary>
-/// Parses free-text Colombian addresses into structured components.
+/// Parses free-text Bogotá addresses into structured components.
 /// </summary>
 public static class AddressParser
 {

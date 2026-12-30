@@ -1,7 +1,7 @@
 namespace DoorstepCO.Core;
 
 /// <summary>
-/// Structured components of a Colombian urban address, e.g. "Calle 59 # 80-12 Apto 302".
+/// Structured components of a Bogotá urban address, e.g. "Calle 59 # 80-12 Apto 302".
 /// </summary>
 /// <param name="RoadType">Type of the main road (calle, carrera, ...).</param>
 /// <param name="Road">Designation of the main road (59 in "Calle 59 # 80-12").</param>
