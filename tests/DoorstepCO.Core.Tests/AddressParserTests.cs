@@ -75,6 +75,10 @@ public sealed class AddressParserTests
     [InlineData("circ. 3 # 66b-20", "CQ 3 66B 20")]
     [InlineData("Autopista 45 # 128-50", "AU 45 128 50")]
     [InlineData("Circunvalar 5 # 20-30", "CV 5 20 30")]
+    [InlineData("TRANSV 200A#300-14 APT 305", "TV 200A 300 14 AP 305")]
+    [InlineData("Transv. 200A # 300-22", "TV 200A 300 22")]
+    [InlineData("TRANSV200A#300-22", "TV 200A 300 22")]
+    [InlineData("Trv. 200A # 300-22", "TV 200A 300 22")]
     public void TryParse_KeywordAndSeparatorVariants_FormatsToStandardForm(string input, string expected)
     {
         var parsed = AddressParser.TryParse(input, out var address);
