@@ -10,6 +10,8 @@ returning structured components, a confidence score and a list of detected issue
 
 Goal: catch bad addresses before a shipment is dispatched, reducing failed deliveries in last-mile logistics.
 
+Scope: Bogotá only (since 0.3.0). Addresses from other cities or municipalities are out of scope.
+
 ## Tech stack
 
 - .NET 8 (C# 12), nullable reference types enabled, implicit usings enabled
@@ -41,6 +43,8 @@ Do not add new projects or top-level folders without asking first.
 
 - Everything in English: code, identifiers, comments, commit messages, README, docs, test names.
 - Exception: domain input data (address strings and Spanish keywords such as "calle", "carrera", "apto") stays in Spanish.
+- Exception: user-facing output in batch files stays in Spanish, matching the input headers: column names
+  (`NORMALIZADA`, `ARREGLO`, `ALERTAS`) and locality alert messages. These texts live in a single lookup class.
 
 ## Architecture principles
 
@@ -97,6 +101,8 @@ Do not add new projects or top-level folders without asking first.
 - Never delete files or folders without asking explicitly first.
 - Never force-push, rewrite published history or delete branches.
 - Do not add NuGet packages without asking.
+- `local/` is git-ignored and holds real working data (customer files, reference scripts, plans). Never commit
+  anything from it, and never copy addresses from it into code, tests, samples or docs.
 
 ## Roadmap
 
@@ -108,3 +114,6 @@ Do not add new projects or top-level folders without asking first.
 6. API: `POST /normalize`, `POST /normalize/batch` (`.csv` or `.xlsx` with a `DIRECCION` column in → same file
    with a `NORMALIZADA` column out), web UI, Swagger, Dockerfile
 7. Release: NuGet package, README with examples and badges
+8. Bogotá localities (0.3.0): `POST /localities/batch` (`.csv` or `.xlsx` with `DIRECCION` and `LOCALIDAD` in →
+   same file with `ARREGLO` and `ALERTAS` columns out), rule-based locality classifier, and a local-only list of
+   verified addresses (off by default, never enabled on the public demo)
