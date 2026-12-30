@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local working files (real data, reference scripts, plans): never commit
+/local/
