@@ -21,7 +21,7 @@
 
   <PropertyGroup>
     <PlatesArchive>$(MSBuildProjectDirectory)/Data/placas.zip</PlatesArchive>
-    <PlatesDirectory>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)plates/</PlatesDirectory>
+    <PlatesDirectory>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)plates/</PlatesDirectory>
   </PropertyGroup>
 
   <!-- The plate database is versioned compressed; every build and publish leaves it next to the app. -->

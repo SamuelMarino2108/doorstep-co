@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Local working files (real data, reference scripts, plans): never commit
 /local/
+
+# Unzipped plate database: only placas.zip is versioned
+placas.db
