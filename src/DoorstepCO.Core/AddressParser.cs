@@ -122,12 +122,12 @@ public static class AddressParser
         }
 
         position++;
-        var secondMisspelled = misspelled;
-        if (TryMatchRoadType(tokens, position, out var second, ref secondMisspelled)
-            && RoadTypeKeywords.TryCombine(roadType, second, out var compound))
+        var nextMisspelled = misspelled;
+        while (TryMatchRoadType(tokens, position, out var next, ref nextMisspelled)
+            && RoadTypeKeywords.TryCombine(roadType, next, out var combined))
         {
-            roadType = compound;
-            misspelled = secondMisspelled;
+            roadType = combined;
+            misspelled = nextMisspelled;
             position++;
         }
 

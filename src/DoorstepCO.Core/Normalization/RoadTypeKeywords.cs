@@ -102,6 +102,19 @@ internal static class RoadTypeKeywords
         return true;
     }
 
-    public static bool TryCombine(RoadType first, RoadType second, out RoadType compound) =>
-        _compounds.TryGetValue((first, second), out compound);
+    /// <summary>
+    /// Joins two road types written in a row: a compound ("avenida calle") or a repetition ("calle calle",
+    /// "avenida calle calle").
+    /// </summary>
+    public static bool TryCombine(RoadType first, RoadType second, out RoadType combined)
+    {
+        if (_compounds.TryGetValue((first, second), out combined))
+        {
+            return true;
+        }
+
+        combined = first;
+        return first == second
+            || _compounds.Any(compound => compound.Value == first && compound.Key.Second == second);
+    }
 }

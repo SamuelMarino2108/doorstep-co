@@ -92,7 +92,6 @@ public sealed class RoadTypeKeywordsTests
 
     [Theory]
     [InlineData(RoadType.Calle, RoadType.Carrera)]
-    [InlineData(RoadType.Avenida, RoadType.Avenida)]
     [InlineData(RoadType.Avenida, RoadType.Diagonal)]
     [InlineData(RoadType.Avenida, RoadType.AvenidaCalle)]
     public void TryCombine_OtherPair_ReturnsFalse(RoadType first, RoadType second)

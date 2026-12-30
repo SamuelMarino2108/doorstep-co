@@ -185,6 +185,32 @@ public sealed class AddressParserTests
     }
 
     [Theory]
+    [InlineData("calle calle 59 # 80-12", "CL 59 80 12")]
+    [InlineData("Calle Cll. 59 # 80-12", "CL 59 80 12")]
+    [InlineData("carrera carrera 7 # 32-16", "CRA 7 32 16")]
+    [InlineData("Cra cra cra 7 # 32-16", "CRA 7 32 16")]
+    [InlineData("Avenida Calle Calle 26 # 68-35", "AC 26 68 35")]
+    [InlineData("avenida avenida 26 # 68-35", "AV 26 68 35")]
+    [InlineData("Av av carrera 15 # 100-20", "AK 15 100 20")]
+    [InlineData("AK Carrera 15 # 100-20", "AK 15 100 20")]
+    [InlineData("Diagonal dg 40 # 20-10", "DG 40 20 10")]
+    public void TryParse_RepeatedRoadType_ReadsItOnce(string input, string expected)
+    {
+        var parsed = AddressParser.TryParse(input, out var address);
+
+        parsed.Should().BeTrue();
+        AddressFormatter.Format(address!).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("calle carrera 7 # 32-16")]
+    [InlineData("carrera calle 59 # 80-12")]
+    public void TryParse_ContradictoryRoadTypes_ReturnsFalse(string input)
+    {
+        AddressParser.TryParse(input, out _).Should().BeFalse();
+    }
+
+    [Theory]
     [InlineData("calle 59-80-12", "CL 59 80 12")]
     [InlineData("Carrera 10A - 25B - 40", "CRA 10A 25B 40")]
     [InlineData("Carrera 10 sur - 15 - 70", "CRA 10 15 70 SUR")]
@@ -562,7 +588,6 @@ public sealed class AddressParserTests
     [InlineData("calle sur # 50-10")]
     [InlineData("av 68 sur este # 13-45")]
     [InlineData("calle carrera 26 # 68-35")]
-    [InlineData("avenida avenida 26 # 68-35")]
     [InlineData("av diagonal 40 # 20-10")]
     [InlineData("av calle carrera 26 # 68-35")]
     [InlineData("calle 59 # 80-12 apto")]
