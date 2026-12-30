@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.34" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
   </ItemGroup>
 
@@ -17,5 +18,22 @@
   <ItemGroup>
     <ProjectReference Include="..\DoorstepCO.Core\DoorstepCO.Core.csproj" />
   </ItemGroup>
+
+  <PropertyGroup>
+    <PlatesArchive>$(MSBuildProjectDirectory)/Data/placas.zip</PlatesArchive>
+    <PlatesDirectory>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)plates/</PlatesDirectory>
+  </PropertyGroup>
+
+  <!-- The plate database is versioned compressed; every build and publish leaves it next to the app. -->
+  <Target Name="UnzipPlates" BeforeTargets="AssignTargetPaths" Inputs="$(PlatesArchive)" Outputs="$(PlatesDirectory)placas.db">
+    <Unzip SourceFiles="$(PlatesArchive)" DestinationFolder="$(PlatesDirectory)" />
+    <Touch Files="$(PlatesDirectory)placas.db" />
+  </Target>
+
+  <Target Name="IncludePlates" AfterTargets="UnzipPlates" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <None Include="$(PlatesDirectory)placas.db" Link="Data/placas.db" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 
 </Project>

@@ -9,6 +9,9 @@ namespace DoorstepCO.Api.Batch;
 internal static class BatchColumns
 {
     public const string AddressHeader = "DIRECCION";
+    public const string LocalityHeader = "LOCALIDAD";
+    public const string CorrectionHeader = "ARREGLO";
+    public const string AlertsHeader = "ALERTAS";
     public const string NormalizedHeader = "NORMALIZADA";
     public const string ConfidenceHeader = "CONFIANZA";
     public const string IssuesHeader = "PROBLEMAS";
@@ -40,6 +43,7 @@ internal static class BatchColumns
     private static BatchError ErrorForMissing(string header) => header switch
     {
         AddressHeader => BatchError.MissingAddressColumn,
+        LocalityHeader => BatchError.MissingLocalityColumn,
         _ => throw new ArgumentOutOfRangeException(nameof(header), header, "Unknown input header."),
     };
 

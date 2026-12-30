@@ -46,6 +46,16 @@ internal static class XlsxBatch
         return output.ToArray();
     }
 
+    /// <summary>
+    /// Reads every row of the first worksheet as text, starting at the first non-empty one.
+    /// </summary>
+    public static IReadOnlyList<IReadOnlyList<string>> ReadRows(byte[] content)
+    {
+        using var workbook = Open(content);
+        var range = workbook.Worksheet(1).RangeUsed() ?? throw new BatchFileException(BatchError.EmptyFile);
+        return [.. range.Rows().Select(row => row.Cells().Select(cell => cell.GetFormattedString()).ToArray())];
+    }
+
     private static void SetIfNotEmpty(IXLWorksheet sheet, int row, int column, BatchCell cell)
     {
         if (cell.Number is { } number)
