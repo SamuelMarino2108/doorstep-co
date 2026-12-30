@@ -10,6 +10,7 @@ internal static class ComplementKeywords
     {
         ["apartamento"] = ComplementType.Apartamento,
         ["apto"] = ComplementType.Apartamento,
+        ["apart"] = ComplementType.Apartamento,
         ["apt"] = ComplementType.Apartamento,
         ["ap"] = ComplementType.Apartamento,
 

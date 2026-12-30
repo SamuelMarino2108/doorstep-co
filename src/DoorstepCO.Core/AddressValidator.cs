@@ -30,7 +30,7 @@ public static class AddressValidator
             issues.Add(Issue(IssueCode.RuralAddress));
         }
 
-        if (AddressParser.Parse(input) is not (var address, var unrecognizedText, var misspelledRoadType))
+        if (AddressParser.Parse(input) is not (var address, var unrecognizedText, var misspelledRoadType, _))
         {
             return ValidateWithoutRoad(input, issues);
         }

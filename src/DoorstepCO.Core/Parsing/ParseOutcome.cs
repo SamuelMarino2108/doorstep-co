@@ -8,4 +8,8 @@ namespace DoorstepCO.Core.Parsing;
 /// <param name="MisspelledRoadType">
 /// The road type word as written when it was a corrected typo ("carrerra"), or <see langword="null"/>.
 /// </param>
-internal sealed record ParseOutcome(Address Address, string UnrecognizedText, string? MisspelledRoadType = null);
+/// <param name="TextAfterComplements">
+/// Every normalized token after the address and its complements, including trailing cities and departments.
+/// </param>
+internal sealed record ParseOutcome(
+    Address Address, string UnrecognizedText, string? MisspelledRoadType, string TextAfterComplements);

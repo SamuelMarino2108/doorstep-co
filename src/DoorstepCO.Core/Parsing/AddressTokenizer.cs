@@ -12,12 +12,20 @@ internal static class AddressTokenizer
     public const string NumberSign = "#";
     public const string Dash = "-";
 
+    private const char Comma = ',';
     private const char DegreeSign = '°';
     private const char OrdinalIndicator = 'º';
 
-    public static IReadOnlyList<string> Tokenize(string input)
+    public static IReadOnlyList<string> Tokenize(string input) => Tokenize(input, out _);
+
+    /// <summary>
+    /// Like <see cref="Tokenize(string)"/>, and also returns the positions of the tokens written right after a
+    /// comma: it separates parts of the address, so it never joins a crossing road to its plate number.
+    /// </summary>
+    public static IReadOnlyList<string> Tokenize(string input, out IReadOnlySet<int> afterComma)
     {
         var tokens = new List<string>();
+        var commas = new HashSet<int>();
         var current = new StringBuilder();
         var currentKind = CharKind.Separator;
 
@@ -30,6 +38,11 @@ internal static class AddressTokenizer
                 currentKind = kind;
             }
 
+            if (c == Comma)
+            {
+                commas.Add(tokens.Count);
+            }
+
             if (kind != CharKind.Separator)
             {
                 current.Append(c);
@@ -37,6 +50,7 @@ internal static class AddressTokenizer
         }
 
         Flush(current, tokens);
+        afterComma = commas;
         return tokens;
     }
 

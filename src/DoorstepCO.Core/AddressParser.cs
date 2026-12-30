@@ -35,7 +35,7 @@ public static class AddressParser
     /// </summary>
     internal static ParseOutcome? Parse(string input)
     {
-        var tokens = AddressTokenizer.Tokenize(input);
+        var tokens = AddressTokenizer.Tokenize(input, out var afterComma);
         var position = 0;
 
         var quadrants = new List<(Quadrant Quadrant, bool WrittenOnRoad)>();
@@ -48,7 +48,8 @@ public static class AddressParser
         }
 
         ReadQuadrants(tokens, ref position, writtenOnRoad: true, quadrants);
-        SkipIf(tokens, ref position, PlateSeparatorKeywords.IsPlateSeparator);
+        SkipIf(tokens, ref position, token =>
+            PlateSeparatorKeywords.IsPlateSeparator(token) || token == AddressTokenizer.Dash);
 
         if (!TryReadRoadNumber(tokens, ref position, out var cross))
         {
@@ -58,7 +59,7 @@ public static class AddressParser
         ReadQuadrants(tokens, ref position, writtenOnRoad: false, quadrants);
         SkipIf(tokens, ref position, token => token == AddressTokenizer.Dash);
 
-        if (!TryReadNumber(tokens, ref position, out var plateNumber))
+        if (afterComma.Contains(position) || !TryReadNumber(tokens, ref position, out var plateNumber))
         {
             return null;
         }
@@ -81,7 +82,8 @@ public static class AddressParser
         {
             Complements = complements,
         };
-        return new ParseOutcome(address, unrecognizedText, misspelledRoadType);
+        return new ParseOutcome(
+            address, unrecognizedText, misspelledRoadType, string.Join(' ', tokens.Skip(stop)));
     }
 
     /// <summary>
@@ -182,7 +184,7 @@ public static class AddressParser
             return false;
         }
 
-        if (roadType != RoadType.Avenida || !NamedAvenues.TryGetRoad(name, out var namedType, out var namedRoad))
+        if (!NamedAvenues.TryGetRoad(roadType, name, out var namedType, out var namedRoad))
         {
             road = new RoadNumber(0, Name: name.ToUpperInvariant());
             return true;

@@ -173,10 +173,67 @@ public sealed class AddressParserTests
 
     [Theory]
     [InlineData("calle 59 80-a-12")]
-    [InlineData("calle 59-80-12")]
+    [InlineData("calle 59 - 80 - 12 - 5")]
     public void TryParse_DashOutsideMainRoadLetter_ReturnsFalse(string input)
     {
         AddressParser.TryParse(input, out _).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("calle 59-80-12", "CL 59 80 12")]
+    [InlineData("Carrera 10A - 25B - 40", "CRA 10A 25B 40")]
+    [InlineData("Carrera 10 sur - 15 - 70", "CRA 10 15 70 SUR")]
+    public void TryParse_DashAsPlateSeparator_FormatsToStandardForm(string input, string expected)
+    {
+        var parsed = AddressParser.TryParse(input, out var address);
+
+        parsed.Should().BeTrue();
+        AddressFormatter.Format(address!).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("Carrera 10A # 20418, 305")]
+    [InlineData("Calle 59 # 80 , 12")]
+    public void TryParse_CommaBetweenCrossAndNumber_ReturnsFalse(string input)
+    {
+        AddressParser.TryParse(input, out _).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Calle 59, 80-12", "CL 59 80 12")]
+    [InlineData("Calle 59 # 80-12, apto 302", "CL 59 80 12 AP 302")]
+    public void TryParse_CommaElsewhere_IsIgnored(string input, string expected)
+    {
+        var parsed = AddressParser.TryParse(input, out var address);
+
+        parsed.Should().BeTrue();
+        AddressFormatter.Format(address!).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("Calle 59SUR # 80-12", "CL 59 SUR 80 12")]
+    [InlineData("Carrera 7 # 61SUR-27", "CRA 7 61 27 SUR")]
+    [InlineData("Carrera 7 # 61 SUR 27", "CRA 7 61 27 SUR")]
+    public void TryParse_SurJoinedOrInTheMiddle_FormatsToStandardForm(string input, string expected)
+    {
+        var parsed = AddressParser.TryParse(input, out var address);
+
+        parsed.Should().BeTrue();
+        AddressFormatter.Format(address!).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("Dig 40 # 20-10", "DG 40 20 10")]
+    [InlineData("calle 59 # 80-12 apart 302", "CL 59 80 12 AP 302")]
+    [InlineData("Autopista Norte # 128-50", "AK 45 128 50")]
+    [InlineData("Autop. Norte No. 128-50", "AK 45 128 50")]
+    [InlineData("Avenida Ciudad de Cali # 15-20", "AK 86 15 20")]
+    public void TryParse_LocalKeywords_FormatsToStandardForm(string input, string expected)
+    {
+        var parsed = AddressParser.TryParse(input, out var address);
+
+        parsed.Should().BeTrue();
+        AddressFormatter.Format(address!).Should().Be(expected);
     }
 
     [Theory]
@@ -596,7 +653,6 @@ public sealed class AddressParserTests
     [Theory]
     [InlineData("av el poblado sur # 30-28 apto 302", "AV EL POBLADO SUR 30 28 AP 302")]
     [InlineData("Av. Américas # 68-20", "AV AMERICAS 68 20")]
-    [InlineData("Autopista Norte # 128-50", "AU NORTE 128 50")]
     [InlineData("autopista sur # 50-10", "AU SUR 50 10")]
     [InlineData("Autopista Medellín # 10-20", "AU MEDELLIN 10 20")]
     [InlineData("Avenida Circunvalar # 20-30", "AV CIRCUNVALAR 20 30")]

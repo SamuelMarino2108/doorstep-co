@@ -113,9 +113,9 @@ public sealed class AddressValidatorTests
     [Fact]
     public void Validate_NamedAutopista_ReturnsNamedRoadIssue()
     {
-        var result = AddressValidator.Validate("Autopista Norte # 128-50");
+        var result = AddressValidator.Validate("Autopista Sur # 128-50");
 
-        result.Normalized.Should().Be("AU NORTE 128 50");
+        result.Normalized.Should().Be("AU SUR 128 50");
         result.Confidence.Should().Be(0.8);
         result.Issues.Select(issue => issue.Code).Should().Equal(IssueCode.NamedRoad);
     }
