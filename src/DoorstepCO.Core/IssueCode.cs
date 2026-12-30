@@ -53,4 +53,10 @@ public enum IssueCode
     /// standard urban nomenclature; the complements are kept in the normalized text.
     /// </summary>
     NonStandardAddress,
+
+    /// <summary>
+    /// Text before the address was not recognized and was kept as remarks, e.g. "cc el roble" in
+    /// "CC El Roble Calle 59 # 80-12".
+    /// </summary>
+    TextBeforeAddress,
 }

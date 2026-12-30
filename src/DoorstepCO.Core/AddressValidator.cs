@@ -30,10 +30,12 @@ public static class AddressValidator
             issues.Add(Issue(IssueCode.RuralAddress));
         }
 
-        if (AddressParser.Parse(input) is not (var address, var unrecognizedText, var misspelledRoadType, _))
+        if (AddressParser.Parse(input) is not { } outcome)
         {
             return ValidateWithoutRoad(input, issues);
         }
+
+        var (address, unrecognizedText, misspelledRoadType, _) = outcome;
 
         if (misspelledRoadType is not null)
         {
@@ -41,10 +43,17 @@ public static class AddressValidator
                 IssueCode.CorrectedTypo, IssueMessages.For(IssueCode.CorrectedTypo, misspelledRoadType)));
         }
 
-        if (AddUnrecognizedTextIssue(issues, unrecognizedText) is { } remarks)
+        var remarks = AddUnrecognizedTextIssue(issues, unrecognizedText);
+        if (outcome.TextBefore is { Length: > 0 } textBefore)
         {
-            address = address with { Remarks = remarks };
+            issues.Add(new AddressIssue(
+                IssueCode.TextBeforeAddress, IssueMessages.For(IssueCode.TextBeforeAddress, textBefore)));
+            remarks = remarks is null
+                ? textBefore.ToUpperInvariant()
+                : $"{textBefore.ToUpperInvariant()} {remarks}";
         }
+
+        address = address with { Remarks = remarks };
 
         var roadIsZero = address.Road.Number == 0 && address.Road.Name is null;
         if (roadIsZero || address.Cross.Number == 0 || address.PlateNumber == 0)

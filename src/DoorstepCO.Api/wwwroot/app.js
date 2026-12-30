@@ -10,6 +10,7 @@ const issueTexts = {
             ? `Se ignoró un texto que no se reconoce: «${detail[1]}».`
             : "Se ignoró un texto que no se reconoce.";
     },
+    TextBeforeAddress: (message) => `Hay un texto antes de la dirección: «${message.match(/"(.*)"$/)?.[1] ?? ""}».`,
     ZeroNumber: () => "La vía, el cruce o la placa es 0.",
     PlateNumberOutOfRange: () => "El número de placa es demasiado alto.",
     NamedRoad: () => "La vía está escrita por su nombre y no se conoce su número oficial. Revisa que exista.",

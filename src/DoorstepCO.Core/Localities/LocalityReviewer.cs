@@ -42,7 +42,7 @@ public sealed class LocalityReviewer(
         }
 
         var writtenPlace = string.Join(' ', Parsing.AddressTokenizer.Tokenize(writtenLocality ?? string.Empty));
-        if (MunicipalityKeywords.AppearIn(outcome.TextAfterComplements) || MunicipalityKeywords.AppearIn(writtenPlace))
+        if (MunicipalityKeywords.AppearIn(outcome.SurroundingText) || MunicipalityKeywords.AppearIn(writtenPlace))
         {
             return new(null, LocalityAlerts.OtherMunicipality);
         }
@@ -56,7 +56,7 @@ public sealed class LocalityReviewer(
         var exact = plates.FirstOrDefault(plate => plate.Number == key.PlateNumber && IsSameSide(plate, key));
         return exact is null
             ? ReviewMissingPlate(key, plates, written)
-            : ReviewPlate(exact, plates, written, LocalityNames.FindIn(outcome.TextAfterComplements));
+            : ReviewPlate(exact, plates, written, LocalityNames.FindIn(outcome.SurroundingText));
     }
 
     private static LocalityAssignment ReviewPlate(

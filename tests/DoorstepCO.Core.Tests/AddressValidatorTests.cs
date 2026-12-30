@@ -312,4 +312,43 @@ public sealed class AddressValidatorTests
         result.Normalized.Should().Be("AC 26 30 28");
         result.Issues.Should().BeEmpty();
     }
+
+    [Theory]
+    [InlineData("CC El Roble Calle 59 # 80-12", "CL 59 80 12 CC EL ROBLE")]
+    [InlineData("Direccion: calle 59 # 80-12 apto 302", "CL 59 80 12 AP 302 DIRECCION")]
+    [InlineData("1 calle 59 # 80-12 frente al parque", "CL 59 80 12 1 FRENTE AL PARQUE")]
+    [InlineData("Plaza Calle Real Carrera 7 # 32-16", "CRA 7 32 16 PLAZA CALLE REAL")]
+    [InlineData("CC Avenida Chile Calle 59 # 80-12", "CL 59 80 12 CC AVENIDA CHILE")]
+    public void Validate_TextBeforeAddress_KeepsItAsRemarks(string input, string expected)
+    {
+        var result = AddressValidator.Validate(input);
+
+        result.Normalized.Should().Be(expected);
+        result.Issues.Select(issue => issue.Code).Should().Contain(IssueCode.TextBeforeAddress);
+    }
+
+    [Theory]
+    [InlineData("Bogotá, Calle 59 # 80-12", "CL 59 80 12")]
+    [InlineData("- Calle 59 # 80-12", "CL 59 80 12")]
+    [InlineData("# calle 59 # 80-12", "CL 59 80 12")]
+    [InlineData("Apto 302 Calle 59 # 80-12 torre 2", "CL 59 80 12 AP 302 TO 2")]
+    [InlineData("Conjunto Calle Real Carrera 7 # 32-16", "CRA 7 32 16 CONJ CALLE REAL")]
+    [InlineData("Mz 4 casa 12 Calle 59 # 80-12", "CL 59 80 12 MZ 4 CA 12")]
+    public void Validate_KnownTextBeforeAddress_HasNoIssues(string input, string expected)
+    {
+        var result = AddressValidator.Validate(input);
+
+        result.Normalized.Should().Be(expected);
+        result.Issues.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Calle 72 con Carrera 7 # 32-16")]
+    [InlineData("Edificio Uno Calle 72 Carrera 7 - 64 - 30")]
+    [InlineData("Carrera Calle 59 # 80-12")]
+    [InlineData("CC El Roble Calle 59")]
+    public void Validate_FirstNumberedRoadIncomplete_IsNotReplacedByALaterOne(string input)
+    {
+        AddressValidator.Validate(input).Address.Should().BeNull();
+    }
 }

@@ -646,7 +646,6 @@ public sealed class AddressParserTests
     [InlineData("")]
     [InlineData("calle 59 # 80 frente al parque")]
     [InlineData("calle 59 frente # 80-12")]
-    [InlineData("frente calle 59 # 80-12")]
     [InlineData("av 68 sur este # 13-45")]
     public void Parse_IncompleteAddress_ReturnsFalse(string input)
     {

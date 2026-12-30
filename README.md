@@ -41,6 +41,7 @@ To explore and try the API, open **[Swagger UI](https://doorstep-co.onrender.com
 | Complements | apartamento, torre, interior, bloque, casa, manzana, lote, oficina, local, piso, bodega, consultorio, etapa, sector |
 | Named complements | conjunto, edificio, barrio, urbanización: `edificio el roble` → `ED EL ROBLE` |
 | Trailing city or department | `cra 7 # 10-20, Bogotá D.C.` → `CRA 7 10 20` |
+| Text before the address | `cc el roble calle 59 # 80-12` → `CL 59 80 12 CC EL ROBLE`, flagged `TextBeforeAddress` |
 | Complement-only addresses | `mz 4 casa 12` → `MZ 4 CA 12`, flagged as non-standard |
 | Rural addresses | vereda, finca, km... flagged as non-standard |
 
@@ -74,6 +75,7 @@ result.Address;     // RoadType, Road, Cross, PlateNumber, Complements and Remar
 | `NonStandardAddress` | No road, only complements, e.g. `mz 4 casa 12` | 0.8 |
 | `ZeroNumber` | The road, crossing road or plate number is 0 | 0.4 |
 | `UnrecognizedText` | Trailing text was not recognized; it is kept at the end of `Normalized` | 0.3 |
+| `TextBeforeAddress` | Text before the address was not recognized; it is kept at the end of `Normalized` | 0.3 |
 | `IncompleteComplement` | A complement has no value, e.g. `... apto`; the text is kept at the end of `Normalized` | 0.3 |
 | `RoadNumberOutOfRange` | The calle is above 245 or the carrera above 160 (Sur and Este included) | 0.3 |
 | `PlateNumberOutOfRange` | The plate number is greater than 250 | 0.3 |
@@ -261,6 +263,7 @@ Doorstep CO is now scoped to Bogotá. The public API only gains the
 - A dash can separate the crossing road: `carrera 10a - 25b - 40`. A comma no longer joins the crossing road and the
   plate number: `carrera 10 # 204, 305` is now unparseable.
 - `autopista norte` is read as `AK 45` and `avenida ciudad de cali` as `AK 86`.
+- An address is found after other text (`TextBeforeAddress`), and a repeated road type is read once: `calle calle 59`.
 - `59abis` and the road letter N (`78n # 38-10`) are recognized, as are `apart` and `dig`.
 
 ## Behavior changes in 0.2.0

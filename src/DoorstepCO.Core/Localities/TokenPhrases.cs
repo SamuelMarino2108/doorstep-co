@@ -7,14 +7,20 @@ namespace DoorstepCO.Core.Localities;
 /// </summary>
 internal static class TokenPhrases
 {
-    private const string Via = "via";
+    private static readonly HashSet<string> _namedAfterPlaces = new(StringComparer.Ordinal)
+    {
+        "via",
+        "cc",
+        "comercial",
+    };
 
     private static readonly string[] _cityOf = ["ciudad", "de"];
     private static readonly string[] _ofBogota = ["de", "bogota"];
 
     /// <summary>
-    /// Whether the text names a place. A road called after it ("avenida suba", "av ciudad de cali") does not
-    /// count, and neither does the former name of the city ("santa fe de bogota").
+    /// Whether the text names a place. A road or a mall called after it ("avenida suba",
+    /// "centro comercial santafe") does not count, and neither does the former name of the city ("santa fe de
+    /// bogota").
     /// </summary>
     public static bool NamesPlace(string text, string place)
     {
@@ -25,7 +31,7 @@ internal static class TokenPhrases
             var end = start + words.Length;
             if (tokens.AsSpan(start, words.Length).SequenceEqual(words)
                 && !tokens.AsSpan(end).StartsWith(_ofBogota)
-                && !IsRoadName(tokens.AsSpan(0, start)))
+                && !IsNamedAfterPlace(tokens.AsSpan(0, start)))
             {
                 return true;
             }
@@ -34,7 +40,7 @@ internal static class TokenPhrases
         return false;
     }
 
-    private static bool IsRoadName(ReadOnlySpan<string> before)
+    private static bool IsNamedAfterPlace(ReadOnlySpan<string> before)
     {
         if (before.EndsWith(_cityOf))
         {
@@ -42,7 +48,7 @@ internal static class TokenPhrases
         }
 
         return before.Length > 0
-            && (before[^1] == Via
+            && (_namedAfterPlaces.Contains(before[^1])
                 || (RoadTypeKeywords.TryGetRoadType(before[^1], out var roadType)
                     && RoadTypeKeywords.CanBeNamed(roadType)));
     }
