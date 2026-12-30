@@ -44,5 +44,5 @@ internal static class MunicipalityKeywords
     /// Whether a text of normalized tokens separated by spaces names one of the municipalities.
     /// </summary>
     public static bool AppearIn(string normalizedText) =>
-        _municipalities.Any(municipality => TokenPhrases.Contains(normalizedText, municipality));
+        _municipalities.Any(municipality => TokenPhrases.NamesPlace(normalizedText, municipality));
 }

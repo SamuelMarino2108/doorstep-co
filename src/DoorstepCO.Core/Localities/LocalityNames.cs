@@ -73,7 +73,7 @@ public static class LocalityNames
     /// </summary>
     internal static IEnumerable<Locality> FindIn(string normalizedText) =>
         _phrases
-            .Where(entry => TokenPhrases.Contains(normalizedText, entry.Phrase))
+            .Where(entry => TokenPhrases.NamesPlace(normalizedText, entry.Phrase))
             .Select(entry => entry.Locality)
             .Distinct();
 }
