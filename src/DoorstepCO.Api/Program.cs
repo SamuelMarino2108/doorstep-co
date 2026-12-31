@@ -72,7 +72,7 @@ app.MapPost("/localities/batch", (IFormFile file, CancellationToken cancellation
     .WithName("ReviewLocalitiesBatch")
     .WithTags("Localities")
     .WithDescription("Upload a .csv or .xlsx file with DIRECCION and, optionally, LOCALIDAD columns; returns the "
-        + "same file with ARREGLO and ALERTAS columns appended, and LOCALIDAD when it was missing.")
+        + "same file with ARREGLO and ALERTAS columns appended, or LOCALIDAD and ALERTAS when LOCALIDAD was missing.")
     .DisableAntiforgery()
     .Produces(StatusCodes.Status200OK, contentType: "application/octet-stream")
     .ProducesProblem(StatusCodes.Status400BadRequest);

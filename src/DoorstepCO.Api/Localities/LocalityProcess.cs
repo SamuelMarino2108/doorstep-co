@@ -22,17 +22,14 @@ internal static class LocalityProcess
     };
 
     /// <summary>
-    /// For files without a locality column: adds it with the locality found, the same one as the correction.
+    /// For files without a locality column: adds it with the locality found. There is nothing to
+    /// correct, so there is no correction column.
     /// </summary>
     private static BatchProcess CreateWithoutLocality(LocalityReviewer reviewer) => new(
         OutputSuffix,
         [BatchColumns.AddressHeader],
-        [BatchColumns.LocalityHeader, BatchColumns.CorrectionHeader, BatchColumns.AlertsHeader],
-        cells =>
-        {
-            var review = Evaluate(reviewer, address: cells[0], locality: string.Empty);
-            return [review[0], .. review];
-        });
+        [BatchColumns.LocalityHeader, BatchColumns.AlertsHeader],
+        cells => Evaluate(reviewer, address: cells[0], locality: string.Empty));
 
     private static BatchCell[] Evaluate(LocalityReviewer reviewer, string address, string locality)
     {

@@ -105,7 +105,7 @@ The API listens on http://localhost:8080.
 
 | Path | Description |
 |---|---|
-| `/` | Web UI: normalize one address or upload a file |
+| `/` | Web UI: find the locality of one address, normalize it, or upload a file |
 | `POST /normalize` | Normalize a single address |
 | `POST /normalize/batch` | Normalize a `.csv` or `.xlsx` file |
 | `POST /localities` | Review the locality of a single address |
@@ -187,7 +187,8 @@ Upload a `.csv` or `.xlsx` file with a `DIRECCION` column and, optionally, a `LO
 | `ARREGLO` | The right locality, only when it differs from the written one. When the address cannot be located, the written one is repeated here |
 | `ALERTAS` | What to review, one text per row; empty when there is nothing to review |
 
-When the file has no `LOCALIDAD` column, it is added too, with the same value as `ARREGLO`.
+When the file has no `LOCALIDAD` column, the columns appended are `LOCALIDAD`, with the locality found, and `ALERTAS`.
+There is no `ARREGLO`, and what is said below about it applies to `LOCALIDAD`.
 
 A blank or unknown `LOCALIDAD`, or `BOGOTA`, means the locality is not known. The locality comes from the first
 source that knows the address: the verified addresses, its exact plate, the nearest plate on the same block, or an

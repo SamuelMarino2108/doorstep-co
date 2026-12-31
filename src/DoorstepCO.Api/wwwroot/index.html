@@ -26,11 +26,16 @@
     <main class="cards">
         <section class="card" aria-labelledby="single-title">
             <h2 id="single-title">Una dirección</h2>
+            <fieldset class="modes">
+                <legend class="visually-hidden">Qué hacer con la dirección</legend>
+                <label><input type="radio" name="single-mode" value="localities" checked> Asignar localidad</label>
+                <label><input type="radio" name="single-mode" value="normalize"> Normalizar</label>
+            </fieldset>
             <form id="single-form" class="single-form">
                 <label for="address" class="visually-hidden">Dirección</label>
                 <input id="address" name="address" type="text" autocomplete="off" spellcheck="false"
                        placeholder="cll 59 a bis sur # 80-12 apto 302" required>
-                <button type="submit" class="button primary">Normalizar</button>
+                <button type="submit" id="single-submit" class="button primary">Asignar localidad</button>
             </form>
             <div class="examples">
                 <span>Prueba:</span>
@@ -39,12 +44,20 @@
                 <button type="button" class="chip" data-example="vereda el salitre finca la esperanza">vereda el salitre finca la esperanza</button>
             </div>
 
-            <div id="single-result" class="result" hidden>
+            <div id="locality-result" class="result" hidden>
+                <div class="normalized-row">
+                    <output id="locality" class="normalized"></output>
+                    <button type="button" id="copy-locality" class="button ghost">Copiar</button>
+                </div>
+                <ul id="locality-alert" class="issues"></ul>
+                <p id="locality-address" class="read-as"></p>
+            </div>
+
+            <div id="normalize-result" class="result" hidden>
                 <div class="normalized-row">
                     <output id="normalized" class="normalized"></output>
                     <button type="button" id="copy" class="button ghost">Copiar</button>
                 </div>
-                <p id="locality" class="locality" hidden></p>
                 <div class="confidence">
                     <div class="confidence-label">
                         <span>Confianza</span>
@@ -69,7 +82,7 @@
                 Sube un <strong>.csv</strong> o <strong>.xlsx</strong> con las columnas <code>DIRECCION</code> y
                 <code>LOCALIDAD</code>. Te devolvemos el mismo archivo con <code>ARREGLO</code>, la localidad
                 correcta cuando cambia, y <code>ALERTAS</code>, lo que conviene revisar. Si falta
-                <code>LOCALIDAD</code>, también la agregamos.
+                <code>LOCALIDAD</code>, agregamos esa columna y <code>ALERTAS</code>.
             </p>
             <p class="hint" data-mode="normalize" hidden>
                 Sube un <strong>.csv</strong> o <strong>.xlsx</strong> con una columna <code>DIRECCION</code>.
