@@ -36,15 +36,17 @@ internal static class ApiErrors
     private static IResult? ToProblem(Exception exception) => exception switch
     {
         BatchFileException batch => Problem(
-            batch.Message, StatusCodes.Status400BadRequest, batch.Error.ToString()),
+            batch.Message, StatusCodes.Status400BadRequest, batch.Error.ToString(), batch.Columns),
         BadHttpRequestException => null,
         InvalidDataException or IOException or UnauthorizedAccessException => Problem(
             exception.Message, StatusCodes.Status409Conflict, VerifiedFileUnavailable),
         _ => null,
     };
 
-    private static IResult Problem(string detail, int statusCode, string code) => Results.Problem(
+    private static IResult Problem(string detail, int statusCode, string code, IReadOnlyList<string>? columns = null) => Results.Problem(
         detail: detail,
         statusCode: statusCode,
-        extensions: new Dictionary<string, object?> { ["code"] = code });
+        extensions: columns is { Count: > 0 }
+            ? new Dictionary<string, object?> { ["code"] = code, ["columns"] = columns }
+            : new Dictionary<string, object?> { ["code"] = code });
 }

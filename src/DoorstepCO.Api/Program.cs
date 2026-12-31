@@ -1,9 +1,15 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using DoorstepCO.Api;
 using DoorstepCO.Api.Batch;
 using DoorstepCO.Api.Localities;
 using DoorstepCO.Core;
 using DoorstepCO.Core.Localities;
+using Microsoft.AspNetCore.Mvc;
+
+// Sent next to the file so that the web UI can show it without changing the file. Its JSON is plain ASCII.
+const string summaryHeader = "X-Batch-Summary";
+var summaryJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -47,8 +53,9 @@ app.MapPost("/normalize", (NormalizeRequest request) =>
     .Produces<ValidationResult>()
     .ProducesValidationProblem();
 
-app.MapPost("/normalize/batch", (IFormFile file, CancellationToken cancellationToken) =>
-        ProcessFile(file, () => NormalizeProcess.Instance, cancellationToken))
+app.MapPost("/normalize/batch", (
+            IFormFile file, [FromForm] string? addressColumn, HttpResponse response, CancellationToken cancellationToken) =>
+        ProcessFile(file, addressColumn, response, () => NormalizeProcess.Instance, cancellationToken))
     .WithName("NormalizeBatch")
     .WithTags("Normalize")
     .WithDescription("Upload a .csv or .xlsx file with a DIRECCION column; returns the same file with "
@@ -67,8 +74,9 @@ app.MapPost("/localities", (LocalityRequest request) => ApiErrors.Handle(() =>
     .WithTags("Localities")
     .Produces<LocalityResponse>();
 
-app.MapPost("/localities/batch", (IFormFile file, CancellationToken cancellationToken) =>
-        ProcessFile(file, () => LocalityProcess.Create(CreateReviewer()), cancellationToken))
+app.MapPost("/localities/batch", (
+            IFormFile file, [FromForm] string? addressColumn, HttpResponse response, CancellationToken cancellationToken) =>
+        ProcessFile(file, addressColumn, response, () => LocalityProcess.Create(CreateReviewer()), cancellationToken))
     .WithName("ReviewLocalitiesBatch")
     .WithTags("Localities")
     .WithDescription("Upload a .csv or .xlsx file with DIRECCION and, optionally, LOCALIDAD columns; returns the "
@@ -94,12 +102,17 @@ LocalityReviewer CreateReviewer() =>
         plates.FindBlocks,
         verifiedAddresses is null ? null : new VerifiedAddresses(verifiedAddresses.Load()));
 
-static Task<IResult> ProcessFile(
-    IFormFile file, Func<BatchProcess> createProcess, CancellationToken cancellationToken) =>
+Task<IResult> ProcessFile(
+    IFormFile file,
+    string? addressColumn,
+    HttpResponse response,
+    Func<BatchProcess> createProcess,
+    CancellationToken cancellationToken) =>
     ApiErrors.HandleAsync(async () =>
     {
         var content = await BatchFile.ReadUploadAsync(file, cancellationToken);
-        var result = BatchFile.Process(file.FileName, content, createProcess());
+        var result = BatchFile.Process(file.FileName, content, createProcess() with { AddressColumn = addressColumn });
+        response.Headers[summaryHeader] = JsonSerializer.Serialize(result.Summary, summaryJson);
         return Results.File(result.Content, result.ContentType, result.FileName);
     });
 

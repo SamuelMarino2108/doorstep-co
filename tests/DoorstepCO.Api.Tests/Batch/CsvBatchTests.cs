@@ -95,5 +95,5 @@ public sealed class CsvBatchTests
 
     private static string Decode(byte[] bytes) => _utf8WithBom.GetString(bytes).TrimStart('\uFEFF');
 
-    private static byte[] Normalize(byte[] content) => CsvBatch.Process(content, NormalizeProcess.Instance);
+    private static byte[] Normalize(byte[] content) => CsvBatch.Process(content, NormalizeProcess.Instance).Content;
 }

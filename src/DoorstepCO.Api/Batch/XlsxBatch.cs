@@ -11,7 +11,7 @@ internal static class XlsxBatch
     /// Returns the workbook with the result columns appended to the right of the used range of its first
     /// worksheet. The first non-empty row is the header row; everything else in the workbook is kept.
     /// </summary>
-    public static byte[] Process(byte[] content, BatchProcess process)
+    public static BatchOutput Process(byte[] content, BatchProcess process)
     {
         using var workbook = Open(content);
         var sheet = workbook.Worksheet(1);
@@ -20,8 +20,8 @@ internal static class XlsxBatch
         var headerCells = headerRow.CellsUsed().ToList();
         string[] headers = [.. headerCells.Select(cell => cell.GetFormattedString())];
         process = process.For(headers);
-        var inputColumns = BatchColumns
-            .FindAll(headers, process.InputHeaders)
+        var inputHeaders = process.FindInputs(headers);
+        var inputColumns = inputHeaders
             .Select(index => headerCells[index].Address.ColumnNumber)
             .ToList();
         var firstResultColumn = sheet.LastColumnUsed()!.ColumnNumber() + 1;
@@ -32,20 +32,23 @@ internal static class XlsxBatch
             header.Style = headerCells[^1].Style;
         }
 
+        var results = new List<(int Number, RowResult Result)>();
         var lastRow = sheet.LastRowUsed()!.RowNumber();
         for (var row = headerRow.RowNumber() + 1; row <= lastRow; row++)
         {
-            var results = process.Evaluate(
+            var result = process.Evaluate(
                 [.. inputColumns.Select(column => sheet.Cell(row, column).GetFormattedString())]);
-            for (var i = 0; i < results.Count; i++)
+            for (var i = 0; i < result.Cells.Count; i++)
             {
-                SetIfNotEmpty(sheet, row, firstResultColumn + i, results[i]);
+                SetIfNotEmpty(sheet, row, firstResultColumn + i, result.Cells[i]);
             }
+
+            results.Add((row, result));
         }
 
         using var output = new MemoryStream();
         workbook.SaveAs(output);
-        return output.ToArray();
+        return new BatchOutput(output.ToArray(), BatchSummary.From(headers[inputHeaders[0]], results));
     }
 
     /// <summary>

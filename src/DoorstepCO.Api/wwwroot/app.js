@@ -16,21 +16,39 @@ const issueTexts = {
     DoubleLetterRoad: () => "La vía o el cruce tiene dos letras, y en Bogotá no existen vías así. Revisa cuál es la correcta.",
 };
 
+const issueNames = {
+    Empty: "Dirección vacía",
+    Unparseable: "No se reconoce la dirección",
+    RuralAddress: "Dirección rural",
+    UnrecognizedText: "Texto que no se reconoce",
+    TextBeforeAddress: "Texto antes de la dirección",
+    ZeroNumber: "Vía, cruce o placa en 0",
+    PlateNumberOutOfRange: "Placa demasiado alta",
+    NamedRoad: "Vía escrita por su nombre",
+    IncompleteComplement: "Complemento incompleto",
+    CorrectedTypo: "Tipo de vía corregido",
+    RoadNumberOutOfRange: "Vía o cruce fuera de rango",
+    NonStandardAddress: "Solo complementos, sin vía",
+    DoubleLetterRoad: "Vía con dos letras",
+};
+
 const severeIssues = new Set(["Empty", "Unparseable", "RuralAddress"]);
 
 const localityAlertTexts = {
-    "Dirección incompleta": "No se reconocen la vía, el cruce y la placa.",
+    "Dirección incompleta": "No se reconocen la vía y el cruce, o el cruce no está en Catastro.",
+    "Falta la placa": "Solo tiene la vía y el cruce. La localidad es la de esa esquina.",
     "Otro municipio": "La dirección nombra otro municipio.",
     "Revisar Sur o Este": "Parece que falta escribir Sur o Este.",
     "Localidad no coincide": "La dirección nombra una localidad distinta a la de su placa.",
-    "Límite de localidad": "La misma placa aparece en dos localidades.",
+    "Límite de localidad": "La placa o el cruce está entre dos localidades.",
     "Placa no encontrada": "La localidad es la de la placa más cercana en la misma cuadra.",
     "Dirección no encontrada": "Ni la placa ni su cuadra están en Catastro. Si hay localidad, es la escrita o una estimada.",
 };
 
 const batchErrorTexts = {
     EmptyFile: "El archivo está vacío.",
-    MissingAddressColumn: "El archivo no tiene una columna DIRECCION en la primera fila.",
+    MissingAddressColumn: "No encontramos una columna de direcciones en la primera fila.",
+    AmbiguousAddressColumn: "Hay varias columnas de direcciones y ninguna se llama DIRECCION.",
     MissingLocalityColumn: "El archivo no tiene una columna LOCALIDAD en la primera fila.",
     VerifiedFileUnavailable: "No se pudo leer o guardar la lista de verificadas. Si está abierta en Excel, ciérrala; si la editaste, revisa que todas las localidades existan.",
     UnreadableFile: "No se pudo abrir el archivo. ¿Es un Excel .xlsx válido?",
@@ -249,12 +267,16 @@ let batchUrl = "localities/batch";
 document.querySelectorAll("[name=mode]").forEach((option) => option.addEventListener("change", () => {
     batchUrl = `${option.value}/batch`;
     document.querySelectorAll("[data-mode]").forEach((hint) => { hint.hidden = hint.dataset.mode !== option.value; });
-    hide($("batch-status"), $("batch-error"));
+    hideBatchResult();
 }));
+
+function hideBatchResult() {
+    hide($("batch-status"), $("batch-error"), $("batch-summary"), $("column-form"));
+}
 
 function selectFile(file) {
     selectedFile = file ?? null;
-    hide($("batch-status"), $("batch-error"));
+    hideBatchResult();
     dropzone.classList.toggle("has-file", selectedFile !== null);
     processButton.disabled = selectedFile === null;
     const text = $("dropzone-text");
@@ -285,20 +307,30 @@ fileInput.addEventListener("change", () => selectFile(fileInput.files[0]));
 
 dropzone.addEventListener("drop", (event) => selectFile(event.dataTransfer.files[0]));
 
-processButton.addEventListener("click", async () => {
+processButton.addEventListener("click", () => processFile());
+
+$("column-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    processFile($("column").value);
+});
+
+async function processFile(addressColumn) {
     if (!selectedFile) {
         return;
     }
 
-    hide($("batch-status"), $("batch-error"));
+    hideBatchResult();
     processButton.disabled = true;
     processButton.textContent = "Procesando…";
     try {
         const form = new FormData();
         form.append("file", selectedFile);
+        if (addressColumn) {
+            form.append("addressColumn", addressColumn);
+        }
         const response = await fetch(batchUrl, { method: "POST", body: form });
         if (!response.ok) {
-            show($("batch-error"), await errorText(response));
+            showBatchError(await response.json().catch(() => null));
             return;
         }
 
@@ -317,13 +349,45 @@ processButton.addEventListener("click", async () => {
         link.textContent = fileName;
         status.replaceChildren("Listo. Se descargó ", link, ".");
         status.hidden = false;
+        showSummary(JSON.parse(response.headers.get("X-Batch-Summary")));
     } catch {
         show($("batch-error"), genericError);
     } finally {
         processButton.disabled = selectedFile === null;
         processButton.textContent = "Procesar archivo";
     }
-});
+}
+
+function showBatchError(problem) {
+    const text = batchErrorTexts[problem?.code] ?? genericError;
+    if (!problem?.columns) {
+        show($("batch-error"), text);
+        return;
+    }
+
+    $("column-question").textContent = `${text} ¿Cuál usamos?`;
+    $("column").replaceChildren(...problem.columns.map((name) => new Option(name, name)));
+    $("column-form").hidden = false;
+}
+
+function showSummary({ addressColumn, rows, cleanRows, findings }) {
+    $("summary-rows").textContent = rows;
+    $("summary-clean").textContent = cleanRows;
+    $("summary-review").textContent = rows - cleanRows;
+    $("summary-findings").replaceChildren(...findings.map(({ name, count, firstRows }) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = `${issueNames[name] ?? name}: ${count}`;
+        const where = document.createElement("span");
+        where.className = "finding-rows";
+        where.textContent = `${count === 1 ? "Fila" : "Filas"} ${firstRows.join(", ")}${count > firstRows.length ? "…" : ""}`;
+        item.append(title, where);
+        return item;
+    }));
+    $("summary-column").textContent = `Direcciones leídas de la columna «${addressColumn}». `
+        + "Este resumen solo se ve aquí: no se agrega al archivo.";
+    $("batch-summary").hidden = false;
+}
 
 function fileNameOf(response) {
     const disposition = response.headers.get("Content-Disposition") ?? "";
