@@ -38,6 +38,15 @@ public sealed record AddressKey(string Road, string Cross, int PlateNumber, bool
     internal string CrossingRoad => (IsCalle ? Carrera : Calle) + Cross;
 
     /// <summary>
+    /// The same crossing seen from the other road, or <see langword="null"/> for a diagonal or a transversal: a
+    /// crossing road is written without its type, so its other side cannot be looked up.
+    /// </summary>
+    internal AddressKey? Reversed =>
+        Road.StartsWith(Calle, StringComparison.Ordinal) || Road.StartsWith(Carrera, StringComparison.Ordinal)
+            ? this with { Road = CrossingRoad, Cross = RoadDesignation }
+            : null;
+
+    /// <summary>
     /// Returns the keys an address may have. There are two for an avenida that does not say whether it is a calle
     /// or a carrera, and none for a road known only by its name.
     /// </summary>

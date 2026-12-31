@@ -54,7 +54,10 @@ internal static class QuadrantAssignment
         return quadrantQualifiesCalle == roadIsCalle.Value;
     }
 
-    private static bool? IsCalleLike(RoadType roadType) => roadType switch
+    /// <summary>
+    /// Whether a road runs like a calle, or <see langword="null"/> when its type does not tell.
+    /// </summary>
+    public static bool? IsCalleLike(RoadType roadType) => roadType switch
     {
         RoadType.Calle or RoadType.Diagonal or RoadType.AvenidaCalle => true,
         RoadType.Carrera or RoadType.Transversal or RoadType.AvenidaCarrera => false,

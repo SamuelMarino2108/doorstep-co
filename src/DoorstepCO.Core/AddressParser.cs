@@ -136,6 +136,132 @@ public static class AddressParser
     }
 
     /// <summary>
+    /// Reads an input that names two roads but no plate number ("calle 100 con carrera 15", "calle 59 # 80"), or
+    /// returns <see langword="null"/> when it does not. As in <see cref="Parse"/>, the first road with a number
+    /// decides.
+    /// </summary>
+    internal static CrossingOutcome? ParseCrossing(string input)
+    {
+        var tokens = AddressTokenizer.Tokenize(input, out var afterComma);
+        for (var start = 0; start < tokens.Count; start++)
+        {
+            string? misspelled = null;
+            var position = start;
+            if (!TryReadRoadType(tokens, ref position, out _, ref misspelled))
+            {
+                continue;
+            }
+
+            var outcome = ReadCrossing(tokens, afterComma, start);
+            if (outcome is not null || TryReadNumber(tokens, ref position, out _))
+            {
+                return outcome;
+            }
+        }
+
+        return null;
+    }
+
+    private static CrossingOutcome? ReadCrossing(
+        IReadOnlyList<string> tokens, IReadOnlySet<int> afterComma, int start)
+    {
+        var quadrants = new List<(Quadrant Quadrant, bool WrittenOnRoad)>();
+        var position = start;
+        var roadTokens = TokensBeforeConnector(tokens, start);
+        if (!TryReadNumberedRoad(
+            roadTokens, ref position, quadrants, writtenOnRoad: true, out var roadType, out var road))
+        {
+            return null;
+        }
+
+        var isJoined = false;
+        while (CrossingKeywords.IsConnector(tokens, position)
+            || (position < tokens.Count && PlateSeparatorKeywords.IsPlateSeparator(tokens[position])))
+        {
+            isJoined = true;
+            position++;
+        }
+
+        SkipIf(tokens, ref position, token => token == AddressTokenizer.Dash);
+
+        RoadType? crossType = null;
+        RoadNumber? cross;
+        if (position < tokens.Count && RoadTypeKeywords.TryGetRoadType(tokens[position], out _))
+        {
+            var end = Enumerable.Range(position, tokens.Count - position)
+                .FirstOrDefault(index => index > position && afterComma.Contains(index), tokens.Count);
+            var crossTokens = TokensBeforeConnector([.. tokens.Take(end)], position);
+            if (!TryReadNumberedRoad(
+                crossTokens, ref position, quadrants, writtenOnRoad: false, out var type, out cross))
+            {
+                return null;
+            }
+
+            crossType = type;
+        }
+        else if (isJoined && TryReadRoadNumber(tokens, ref position, out cross))
+        {
+            ReadQuadrants(tokens, ref position, writtenOnRoad: false, quadrants);
+        }
+        else
+        {
+            return null;
+        }
+
+        return IsFollowedByPlate(tokens, position)
+            || !QuadrantAssignment.TryAssign(roadType, quadrants, out var roadQuadrant, out var crossQuadrant)
+                ? null
+                : new CrossingOutcome(
+                    new Address(
+                        roadType,
+                        road with { Quadrant = roadQuadrant },
+                        cross with { Quadrant = crossQuadrant },
+                        PlateNumber: 0),
+                    crossType,
+                    string.Join(' ', tokens.Take(start).Concat(tokens.Skip(position))));
+    }
+
+    /// <summary>
+    /// Whether a number comes next. An address with a plate that could not be read is not just a crossing.
+    /// </summary>
+    private static bool IsFollowedByPlate(IReadOnlyList<string> tokens, int position)
+    {
+        SkipIf(tokens, ref position, token => token == AddressTokenizer.Dash);
+        return position < tokens.Count
+            && (char.IsAsciiDigit(tokens[position][0]) || PlateSeparatorKeywords.IsPlateSeparator(tokens[position]));
+    }
+
+    /// <summary>
+    /// Returns the tokens up to the word that joins two roads, so it is not taken for part of a road name.
+    /// </summary>
+    private static List<string> TokensBeforeConnector(IReadOnlyList<string> tokens, int start) =>
+        [.. tokens.TakeWhile((_, index) => index <= start || !CrossingKeywords.IsConnector(tokens, index))];
+
+    /// <summary>
+    /// Reads a road type, its number and its quadrants. Fails when the road has a name without a known number.
+    /// </summary>
+    private static bool TryReadNumberedRoad(
+        IReadOnlyList<string> tokens,
+        ref int position,
+        List<(Quadrant Quadrant, bool WrittenOnRoad)> quadrants,
+        bool writtenOnRoad,
+        out RoadType roadType,
+        [NotNullWhen(true)] out RoadNumber? road)
+    {
+        string? misspelled = null;
+        road = null;
+        if (!TryReadRoadType(tokens, ref position, out roadType, ref misspelled)
+            || !TryReadRoad(tokens, ref position, ref roadType, quadrants, out road)
+            || road.Name is not null)
+        {
+            return false;
+        }
+
+        ReadQuadrants(tokens, ref position, writtenOnRoad, quadrants);
+        return true;
+    }
+
+    /// <summary>
     /// Reads an input made only of complements, with no road ("mz 4 casa 12"), or returns <see langword="null"/>
     /// when the input does not start with a complement.
     /// </summary>

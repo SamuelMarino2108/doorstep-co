@@ -43,6 +43,12 @@ public sealed class LocalityReviewer(
         IReadOnlyList<Locality> named = [.. LocalityNames.FindIn(text).Union(LocalityNames.FindIn(writtenPlace))];
         if (AddressParser.Parse(address) is not { } outcome)
         {
+            if (AddressParser.ParseCrossing(address) is { } crossing
+                && ReviewCrossing(crossing, written, writtenPlace, named) is { } reviewed)
+            {
+                return reviewed;
+            }
+
             var isElsewhere = MunicipalityKeywords.AppearIn(text) || MunicipalityKeywords.AppearIn(writtenPlace);
             return new(named.Count == 1 && !isElsewhere ? named[0] : null, LocalityAlerts.IncompleteAddress);
         }
@@ -62,6 +68,85 @@ public sealed class LocalityReviewer(
         return exact is null
             ? ReviewMissingPlate(key, plates, written, named)
             : ReviewPlate(exact, plates, written, LocalityNames.FindIn(outcome.SurroundingText));
+    }
+
+    /// <summary>
+    /// Reviews an address that is only two roads, from the plates at their crossing. Returns
+    /// <see langword="null"/> when the crossing is unknown.
+    /// </summary>
+    private LocalityAssignment? ReviewCrossing(
+        CrossingOutcome crossing, Locality? written, string writtenPlace, IReadOnlyList<Locality> named)
+    {
+        if (MunicipalityKeywords.AppearIn(crossing.SurroundingText) || MunicipalityKeywords.AppearIn(writtenPlace))
+        {
+            return new(null, LocalityAlerts.OtherMunicipality);
+        }
+
+        if (FindCrossing(crossing) is not var (key, plates))
+        {
+            return null;
+        }
+
+        var localities = plates
+            .Where(plate => IsSameSide(plate, key))
+            .GroupBy(plate => plate.Locality)
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => group.Key)
+            .Select(group => group.Key)
+            .ToList();
+        if (localities.Count == 0)
+        {
+            return FindForgottenQuadrant(key, plates) is { } forgotten && named.All(locality => locality == forgotten)
+                ? Resolve(forgotten, written, LocalityAlerts.CheckQuadrant)
+                : null;
+        }
+
+        if (written is { } value && !localities.Contains(value) && plates.Any(plate => plate.Locality == value))
+        {
+            return new(null, LocalityAlerts.CheckQuadrant);
+        }
+
+        if (LocalityNames.FindIn(crossing.SurroundingText).Any(locality => !localities.Contains(locality)))
+        {
+            return new(null, LocalityAlerts.LocalityMismatch);
+        }
+
+        if (localities.Count == 1)
+        {
+            return Resolve(localities[0], written, LocalityAlerts.MissingPlate);
+        }
+
+        if (named.Count == 1 && localities.Contains(named[0]))
+        {
+            return Resolve(named[0], written, LocalityAlerts.LocalityBoundary);
+        }
+
+        return new(written is null ? localities[0] : null, LocalityAlerts.LocalityBoundary);
+    }
+
+    /// <summary>
+    /// Finds the plates along both roads of the only possible crossing that exists.
+    /// </summary>
+    private (AddressKey Key, IReadOnlyList<Plate> Plates)? FindCrossing(CrossingOutcome crossing)
+    {
+        var crossIsCalle = crossing.CrossType is { } type ? QuadrantAssignment.IsCalleLike(type) : null;
+        var hasKnownReverse = crossing.CrossType is not (RoadType.Diagonal or RoadType.Transversal);
+        var found = new List<(AddressKey Key, IReadOnlyList<Plate> Plates)>();
+        foreach (var key in AddressKey.CandidatesFor(crossing.Address).Where(key => key.IsCalle != crossIsCalle))
+        {
+            var reversed = hasKnownReverse ? key.Reversed : null;
+            IReadOnlyList<Plate> plates =
+            [
+                .. findPlates(key.Road, key.Cross),
+                .. reversed is null ? [] : findPlates(reversed.Road, reversed.Cross),
+            ];
+            if (plates.Count > 0)
+            {
+                found.Add((key, plates));
+            }
+        }
+
+        return found.Count == 1 ? found[0] : null;
     }
 
     private static LocalityAssignment ReviewPlate(
