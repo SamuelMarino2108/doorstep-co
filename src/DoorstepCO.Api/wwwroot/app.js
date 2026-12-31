@@ -358,8 +358,7 @@ function showSummary({ addressColumn, rows, cleanRows }) {
     $("summary-rows").textContent = rows;
     $("summary-clean").textContent = cleanRows;
     $("summary-review").textContent = rows - cleanRows;
-    $("summary-column").textContent = `Direcciones leídas de la columna «${addressColumn}». `
-        + "Este resumen solo se ve aquí: no se agrega al archivo.";
+    $("summary-column").textContent = `Direcciones leídas de la columna «${addressColumn}».`;
     $("batch-summary").hidden = false;
 }
 
