@@ -18,6 +18,16 @@ const issueTexts = {
 
 const severeIssues = new Set(["Empty", "Unparseable", "RuralAddress"]);
 
+const localityAlertTexts = {
+    "Dirección incompleta": "No se reconocen la vía, el cruce y la placa.",
+    "Otro municipio": "La dirección nombra otro municipio.",
+    "Revisar Sur o Este": "Parece que falta escribir Sur o Este.",
+    "Localidad no coincide": "La dirección nombra una localidad distinta a la de su placa.",
+    "Límite de localidad": "La misma placa aparece en dos localidades.",
+    "Placa no encontrada": "La localidad es la de la placa más cercana en la misma cuadra.",
+    "Dirección no encontrada": "Ni la placa ni su cuadra están en Catastro. Si hay localidad, es la escrita o una estimada.",
+};
+
 const batchErrorTexts = {
     EmptyFile: "El archivo está vacío.",
     MissingAddressColumn: "El archivo no tiene una columna DIRECCION en la primera fila.",
@@ -84,6 +94,24 @@ async function errorText(response) {
 
 const singleForm = $("single-form");
 const addressInput = $("address");
+const singleModes = {
+    localities: { action: "Asignar localidad", result: $("locality-result") },
+    normalize: { action: "Normalizar", result: $("normalize-result") },
+};
+let singleMode = "localities";
+let hasSingleResult = false;
+
+function showSingleResult() {
+    Object.entries(singleModes).forEach(([mode, { result }]) => {
+        result.hidden = !hasSingleResult || mode !== singleMode;
+    });
+}
+
+document.querySelectorAll("[name=single-mode]").forEach((option) => option.addEventListener("change", () => {
+    singleMode = option.value;
+    $("single-submit").textContent = singleModes[singleMode].action;
+    showSingleResult();
+}));
 
 singleForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -95,11 +123,13 @@ singleForm.addEventListener("submit", async (event) => {
             postJson("localities", { address }),
         ]);
         renderResult(result);
-        renderLocality(locality);
+        renderLocality(locality, result.normalized);
+        hasSingleResult = true;
     } catch {
-        hide($("single-result"));
+        hasSingleResult = false;
         show($("single-error"), genericError);
     }
+    showSingleResult();
 });
 
 document.querySelectorAll("[data-example]").forEach((chip) => {
@@ -109,12 +139,16 @@ document.querySelectorAll("[data-example]").forEach((chip) => {
     });
 });
 
-$("copy").addEventListener("click", async (event) => {
-    const button = event.currentTarget;
-    await navigator.clipboard.writeText($("normalized").textContent);
-    button.textContent = "Copiada";
-    setTimeout(() => { button.textContent = "Copiar"; }, 1500);
-});
+function copyOnClick(button, source) {
+    button.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(source.textContent);
+        button.textContent = "Copiada";
+        setTimeout(() => { button.textContent = "Copiar"; }, 1500);
+    });
+}
+
+copyOnClick($("copy"), $("normalized"));
+copyOnClick($("copy-locality"), $("locality"));
 
 function renderResult(result) {
     const normalized = $("normalized");
@@ -152,15 +186,27 @@ function renderResult(result) {
         wrapper.append(term, description);
         return wrapper;
     }));
-
-    $("single-result").hidden = false;
 }
 
-function renderLocality({ correction, alert }) {
-    const name = document.createElement("strong");
-    name.textContent = correction ?? "sin asignar";
-    $("locality").replaceChildren("Localidad: ", name, alert ? ` · ${alert}` : "");
-    $("locality").hidden = false;
+function renderLocality({ correction, alert }, normalized) {
+    const locality = $("locality");
+    locality.textContent = correction ?? "Sin localidad";
+    locality.classList.toggle("empty", correction === null);
+    $("copy-locality").hidden = correction === null;
+
+    const item = listItem(alert ? "" : "Sin alertas.");
+    if (alert) {
+        const name = document.createElement("strong");
+        name.textContent = alert;
+        item.append(name, localityAlertTexts[alert] ? `: ${localityAlertTexts[alert]}` : "");
+    } else {
+        item.className = "ok";
+    }
+    $("locality-alert").replaceChildren(item);
+
+    const address = $("locality-address");
+    address.hidden = normalized === null;
+    address.textContent = `Dirección leída: ${normalized}`;
 }
 
 function componentsOf(address) {

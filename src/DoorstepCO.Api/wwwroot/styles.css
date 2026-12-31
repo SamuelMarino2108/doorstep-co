@@ -238,8 +238,11 @@ a.button {
     font-weight: 400;
 }
 
-.locality {
-    margin: 12px 0 0;
+.read-as {
+    margin: 16px 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
 }
 
 .modes {

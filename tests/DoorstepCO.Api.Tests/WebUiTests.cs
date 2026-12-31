@@ -30,6 +30,15 @@ public sealed class WebUiTests : IClassFixture<WebApplicationFactory<Program>>
         (await response.Content.ReadAsStringAsync()).Should().Contain("href=\"swagger\"");
     }
 
+    [Fact]
+    public async Task GetRoot_WhenCalled_OffersBothModesForOneAddress()
+    {
+        var page = await _client.GetStringAsync("/");
+
+        page.Should().Contain("name=\"single-mode\" value=\"localities\"")
+            .And.Contain("name=\"single-mode\" value=\"normalize\"");
+    }
+
     [Theory]
     [InlineData("/styles.css", "text/css")]
     [InlineData("/app.js", "text/javascript")]

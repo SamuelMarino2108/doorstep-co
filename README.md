@@ -105,7 +105,7 @@ The API listens on http://localhost:8080.
 
 | Path | Description |
 |---|---|
-| `/` | Web UI: normalize one address or upload a file |
+| `/` | Web UI: find the locality of one address, normalize it, or upload a file |
 | `POST /normalize` | Normalize a single address |
 | `POST /normalize/batch` | Normalize a `.csv` or `.xlsx` file |
 | `POST /localities` | Review the locality of a single address |
