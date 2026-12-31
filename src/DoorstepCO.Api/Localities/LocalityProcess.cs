@@ -10,8 +10,6 @@ internal static class LocalityProcess
 {
     private const string OutputSuffix = "-localidades";
 
-    private static readonly BatchCell[] _blank = [new(string.Empty), new(string.Empty)];
-
     public static BatchProcess Create(LocalityReviewer reviewer) => new(
         OutputSuffix,
         [BatchColumns.AddressHeader, BatchColumns.LocalityHeader],
@@ -31,18 +29,19 @@ internal static class LocalityProcess
         [BatchColumns.LocalityHeader, BatchColumns.AlertsHeader],
         cells => Evaluate(reviewer, address: cells[0], locality: string.Empty));
 
-    private static BatchCell[] Evaluate(LocalityReviewer reviewer, string address, string locality)
+    private static RowResult Evaluate(LocalityReviewer reviewer, string address, string locality)
     {
         if (string.IsNullOrWhiteSpace(address) && string.IsNullOrWhiteSpace(locality))
         {
-            return _blank;
+            return RowResult.Blank(cellCount: 2);
         }
 
         var result = reviewer.Review(address, locality);
-        return
-        [
-            new(result.Correction is { } correction ? LocalityNames.For(correction) : string.Empty),
-            new(result.Alert ?? string.Empty),
-        ];
+        return new RowResult(
+            [
+                new(result.Correction is { } correction ? LocalityNames.For(correction) : string.Empty),
+                new(result.Alert ?? string.Empty),
+            ],
+            result.Alert is null ? [] : [result.Alert]);
     }
 }

@@ -125,5 +125,5 @@ public sealed class XlsxBatchTests
 
     private static XLWorkbook Open(byte[] content) => new(new MemoryStream(content));
 
-    private static byte[] Normalize(byte[] content) => XlsxBatch.Process(content, NormalizeProcess.Instance);
+    private static byte[] Normalize(byte[] content) => XlsxBatch.Process(content, NormalizeProcess.Instance).Content;
 }

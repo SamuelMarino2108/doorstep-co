@@ -50,12 +50,14 @@ internal static class BatchFile
 
         if (string.Equals(extension, CsvExtension, StringComparison.OrdinalIgnoreCase))
         {
-            return new ProcessedFile(CsvBatch.Process(content, process), CsvContentType, outputName);
+            var output = CsvBatch.Process(content, process);
+            return new ProcessedFile(output.Content, CsvContentType, outputName, output.Summary);
         }
 
         if (string.Equals(extension, XlsxExtension, StringComparison.OrdinalIgnoreCase))
         {
-            return new ProcessedFile(XlsxBatch.Process(content, process), XlsxContentType, outputName);
+            var output = XlsxBatch.Process(content, process);
+            return new ProcessedFile(output.Content, XlsxContentType, outputName, output.Summary);
         }
 
         throw new BatchFileException(BatchError.UnsupportedFileType);

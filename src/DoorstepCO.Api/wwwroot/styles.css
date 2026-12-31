@@ -365,6 +365,15 @@ a.button {
     font-weight: 600;
 }
 
+.summary h3 {
+    margin: 20px 0 0;
+    font-size: 1rem;
+}
+
+#column-form .single-form {
+    margin-top: 8px;
+}
+
 .hint {
     margin: 0 0 16px;
     color: var(--muted);

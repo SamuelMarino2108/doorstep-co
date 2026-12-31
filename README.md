@@ -177,7 +177,18 @@ PEDIDO;DIRECCION;CIUDAD;NORMALIZADA;CONFIANZA;PROBLEMAS
 ```
 
 Errors are returned as `400 Bad Request` problem details with a `code`: `EmptyFile`, `MissingAddressColumn`,
-`MissingLocalityColumn`, `UnreadableFile`, `UnsupportedFileType` or `FileTooLarge`.
+`AmbiguousAddressColumn`, `MissingLocalityColumn`, `UnreadableFile`, `UnsupportedFileType` or `FileTooLarge`.
+
+### Columns and summary
+
+Both batch endpoints read the `DIRECCION` column. Without it, they read the only one with a similar name, such as
+`Dirección destinatario`, `DIR_ENTREGA` or `Domicilio`; columns about the sender, an email or an IP are ignored. When
+several fit, or none does, the error lists them in `columns`, and the `addressColumn` form field says which one to
+read. The web UI asks for it.
+
+The `X-Batch-Summary` response header holds a JSON summary: the column read, the rows, those with nothing to review,
+and how many rows have each alert or issue, with the numbers of the first ten. The web UI shows only the
+totals; the file never includes any of it.
 
 ### `POST /localities/batch`
 
@@ -192,17 +203,21 @@ Upload a `.csv` or `.xlsx` file with a `DIRECCION` column and, optionally, a `LO
 When the file has no `LOCALIDAD` column, the columns appended are `LOCALIDAD`, with the locality found, and `ALERTAS`.
 There is no `ARREGLO`, and what is said below about it applies to `LOCALIDAD`.
 
+When there is no `DIRECCION` or `LOCALIDAD` column, one with a similar name is read (`Dirección destinatario`,
+`Localidad destino`). See [Columns and summary](#columns-and-summary).
+
 A blank or unknown `LOCALIDAD`, or `BOGOTA`, means the locality is not known. The locality comes from the first
 source that knows the address: the verified addresses, its exact plate, the nearest plate on the same block, or an
 estimate from the closest block.
 
 | `ALERTAS` | Meaning |
 |---|---|
-| `Dirección incompleta` | Blank, unreadable, or without a crossing road or plate number; the locality, if any, is the written one |
+| `Dirección incompleta` | Blank, unreadable, or without a crossing road or a known crossing; the locality, if any, is the written one |
+| `Falta la placa` | Only two roads are written (`Calle 100 con carrera 15`, `Calle 59 # 80`); the locality is the one of the plates at their crossing |
 | `Otro municipio` | The row names another municipality |
 | `Revisar Sur o Este` | The address seems to lack Sur or Este (its block may only exist with them), or the written locality fits another version of it |
 | `Localidad no coincide` | The address text names a locality other than the one of its plate |
-| `Límite de localidad` | The same plate appears in two localities |
+| `Límite de localidad` | The same plate appears in two localities, or a crossing without plate is between them; then the one with more plates is given |
 | `Otra localidad` | The written locality was replaced |
 | `Placa no encontrada` | Unknown plate; the locality is the one of the nearest plate on the block |
 | `Dirección no encontrada` | Neither the plate nor its block is known; the locality is the written one or, without it, an estimate |
@@ -273,6 +288,7 @@ Doorstep CO is now scoped to Bogotá. The public API only gains the
 - `PROBLEMAS` is written in Spanish. The messages of the library and of `POST /normalize` stay in English, and
   `AddressIssue.Detail` holds the text they quote.
 - An address is found after other text (`TextBeforeAddress`), and a repeated road type is read once: `calle calle 59`.
+- Two roads without a plate number get the locality of their crossing, with the new alert `Falta la placa`.
 - `59abis` and the road letter N (`78n # 38-10`) are recognized, as are `apart` and `dig`.
 
 ## Behavior changes in 0.2.0

@@ -17,6 +17,7 @@ public sealed class LocalityEndpointTests : IDisposable
     [InlineData("Carrera 200 # 300A-10", null, "SUBA", null)]
     [InlineData("Carrera 200 # 300A-10", "SUBA", null, null)]
     [InlineData("Carrera 200 # 300A-10", "BOSA", "SUBA", "Otra localidad")]
+    [InlineData("Carrera 210 con calle 300", null, "BOSA", "Límite de localidad")]
     [InlineData(null, null, null, "Dirección incompleta")]
     public async Task PostLocalities_Address_ReturnsCorrectionAndAlert(
         string? address, string? locality, string? correction, string? alert)
@@ -78,6 +79,8 @@ public sealed class LocalityEndpointTests : IDisposable
 
         var response = await CreateClient().PostAsync("/localities/batch", Upload("pedidos.csv", csv));
 
+        response.Headers.GetValues("X-Batch-Summary").Single().Should()
+            .Contain("\"rows\":3,\"cleanRows\":1").And.Contain("\"count\":1,\"firstRows\":[3]");
         (await response.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Should().Be(
             "DIRECCION;ID;LOCALIDAD;ALERTAS\r\ncra 200 # 300a-10;1;SUBA;\r\n"
             + "cra 200 # 300a-12;2;SUBA;Placa no encontrada\r\n"

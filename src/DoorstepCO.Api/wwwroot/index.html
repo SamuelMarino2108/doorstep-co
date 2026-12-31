@@ -82,11 +82,13 @@
                 Sube un <strong>.csv</strong> o <strong>.xlsx</strong> con las columnas <code>DIRECCION</code> y
                 <code>LOCALIDAD</code>. Te devolvemos el mismo archivo con <code>ARREGLO</code>, la localidad
                 correcta cuando cambia, y <code>ALERTAS</code>, lo que conviene revisar. Si falta
-                <code>LOCALIDAD</code>, agregamos esa columna y <code>ALERTAS</code>.
+                <code>LOCALIDAD</code>, agregamos esa columna y <code>ALERTAS</code>. También sirven nombres parecidos,
+                como <code>Dirección destinatario</code>.
             </p>
             <p class="hint" data-mode="normalize" hidden>
                 Sube un <strong>.csv</strong> o <strong>.xlsx</strong> con una columna <code>DIRECCION</code>.
-                Te devolvemos el mismo archivo con una columna <code>NORMALIZADA</code> al final.
+                Te devolvemos el mismo archivo con una columna <code>NORMALIZADA</code> al final. También sirven nombres
+                parecidos, como <code>Dirección destinatario</code>.
             </p>
             <label id="dropzone" class="dropzone" for="file">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -94,7 +96,23 @@
                 <input id="file" type="file" accept=".csv,.xlsx" class="visually-hidden">
             </label>
             <button type="button" id="process" class="button primary wide" disabled>Procesar archivo</button>
+            <form id="column-form" class="result" hidden>
+                <label id="column-question" for="column"></label>
+                <div class="single-form">
+                    <select id="column" required></select>
+                    <button type="submit" class="button primary">Usar esta columna</button>
+                </div>
+            </form>
             <p id="batch-status" class="status" role="status" hidden></p>
+            <div id="batch-summary" class="summary" hidden>
+                <h3>Resumen</h3>
+                <dl class="components">
+                    <div><dt>Filas leídas</dt><dd id="summary-rows"></dd></div>
+                    <div><dt>Sin nada que revisar</dt><dd id="summary-clean"></dd></div>
+                    <div><dt>Por revisar</dt><dd id="summary-review"></dd></div>
+                </dl>
+                <p id="summary-column" class="read-as"></p>
+            </div>
             <p id="batch-error" class="error" role="alert" hidden></p>
         </section>
 

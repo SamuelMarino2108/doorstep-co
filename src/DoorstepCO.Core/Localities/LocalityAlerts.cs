@@ -5,8 +5,11 @@ namespace DoorstepCO.Core.Localities;
 /// </summary>
 public static class LocalityAlerts
 {
-    /// <summary>The address is blank, unreadable, or has no crossing road or plate number.</summary>
+    /// <summary>The address is blank, unreadable, or has no crossing road or known crossing.</summary>
     public const string IncompleteAddress = "Dirección incompleta";
+
+    /// <summary>Only two roads are written; the locality is the one of their crossing.</summary>
+    public const string MissingPlate = "Falta la placa";
 
     /// <summary>The row names a municipality other than Bogotá.</summary>
     public const string OtherMunicipality = "Otro municipio";
@@ -17,7 +20,7 @@ public static class LocalityAlerts
     /// <summary>The address text names a locality other than the one of its plate.</summary>
     public const string LocalityMismatch = "Localidad no coincide";
 
-    /// <summary>The same plate appears in two localities.</summary>
+    /// <summary>The same plate, or the crossing of an address without plate, is in two localities.</summary>
     public const string LocalityBoundary = "Límite de localidad";
 
     /// <summary>The written locality was replaced by the one of the plate.</summary>
