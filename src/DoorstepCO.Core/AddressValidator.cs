@@ -66,6 +66,11 @@ public static class AddressValidator
             issues.Add(Issue(IssueCode.RoadNumberOutOfRange));
         }
 
+        if (address.Road.SecondLetter is not null || address.Cross.SecondLetter is not null)
+        {
+            issues.Add(Issue(IssueCode.DoubleLetterRoad));
+        }
+
         if (address.PlateNumber > AddressLimits.MaxPlateNumber)
         {
             issues.Add(Issue(IssueCode.PlateNumberOutOfRange));

@@ -78,6 +78,7 @@ result.Address;     // RoadType, Road, Cross, PlateNumber, Complements and Remar
 | `TextBeforeAddress` | Text before the address was not recognized; it is kept at the end of `Normalized` | 0.3 |
 | `IncompleteComplement` | A complement has no value, e.g. `... apto`; the text is kept at the end of `Normalized` | 0.3 |
 | `RoadNumberOutOfRange` | The calle is above 245 or the carrera above 160 (Sur and Este included) | 0.3 |
+| `DoubleLetterRoad` | The road or crossing road has two letters, e.g. `calle 44ae`; Bogotá has none | 0.3 |
 | `PlateNumberOutOfRange` | The plate number is greater than 250 | 0.3 |
 | `NamedRoad` | The road is a name that could not be matched to its number, e.g. `av jimenez` | 0.2 |
 | `CorrectedTypo` | The road type was misspelled and corrected, e.g. `carrerra` | 0.1 |
@@ -263,8 +264,8 @@ Doorstep CO is now scoped to Bogotá. The public API only gains the
 - `RoadNumberOutOfRange` uses Bogotá's limits per axis: calles and diagonals up to 245, carreras and
   transversals up to 160, Sur and Este included. The crossing road is checked against the other axis, so
   `calle 80 # 200-12` is now flagged (it was accepted up to 300).
-- Formats from other cities that the parser already reads, such as Medellín's two-letter roads (`44AE`), keep
-  working but are no longer documented or supported.
+- Roads with two letters, as in Medellín (`44AE`), are still read but flagged with `DoubleLetterRoad`: none of the
+  6,707 roads in Bogotá's cadastre has them. Other formats from other cities are no longer documented or supported.
 - A dash can separate the crossing road: `carrera 10a - 25b - 40`. A comma no longer joins the crossing road and the
   plate number: `carrera 10 # 204, 305` is now unparseable.
 - `autopista norte` is read as `AK 45` and `avenida ciudad de cali` as `AK 86`.

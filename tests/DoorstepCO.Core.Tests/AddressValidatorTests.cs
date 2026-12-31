@@ -270,6 +270,29 @@ public sealed class AddressValidatorTests
             .Should().NotContain(IssueCode.RoadNumberOutOfRange);
     }
 
+    [Theory]
+    [InlineData("calle 44ae # 52-10")]
+    [InlineData("calle 44 ae # 52-10")]
+    [InlineData("carrera 50 # 33aa-19")]
+    [InlineData("calle 59 ab bis # 80aa-12")]
+    public void Validate_RoadOrCrossWithTwoLetters_ReturnsSingleDoubleLetterRoadIssue(string input)
+    {
+        var result = AddressValidator.Validate(input);
+
+        result.Address.Should().NotBeNull();
+        result.Confidence.Should().Be(0.7);
+        result.Issues.Select(issue => issue.Code).Should().Equal(IssueCode.DoubleLetterRoad);
+    }
+
+    [Theory]
+    [InlineData("calle 44a # 52b-10")]
+    [InlineData("carrera 42f bis a # 80-12")]
+    [InlineData("calle 59 a sur # 80 b este-12")]
+    public void Validate_RoadWithOneLetter_ReturnsNoIssues(string input)
+    {
+        AddressValidator.Validate(input).Issues.Should().BeEmpty();
+    }
+
     [Fact]
     public void Validate_SeveralIssues_AddsUpPenalties()
     {

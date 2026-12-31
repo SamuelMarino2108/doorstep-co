@@ -23,7 +23,7 @@ public sealed record RoadNumber(
     string? Name = null)
 {
     /// <summary>
-    /// Optional second uppercase letter of a two-letter suffix, as used in Medellín (E in "44AE"), or
+    /// Optional second uppercase letter of a two-letter suffix (E in "44AE"), which no road of Bogotá has, or
     /// <see langword="null"/>. It is only set together with <see cref="Letter"/>.
     /// </summary>
     public char? SecondLetter { get; init; }
