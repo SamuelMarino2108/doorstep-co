@@ -107,11 +107,10 @@ public sealed class LocalityReviewer(
             return new(null, LocalityAlerts.CheckQuadrant);
         }
 
+        var likeliest = written is { } known && localities.Contains(known) ? known : localities[0];
         if (LocalityNames.FindIn(crossing.SurroundingText).Any(locality => !localities.Contains(locality)))
         {
-            return Found(
-                written is { } known && localities.Contains(known) ? known : localities[0],
-                LocalityAlerts.LocalityMismatch);
+            return Found(likeliest, LocalityAlerts.LocalityMismatch);
         }
 
         if (localities.Count == 1)
@@ -124,7 +123,7 @@ public sealed class LocalityReviewer(
             return Resolve(named[0], written, LocalityAlerts.LocalityBoundary);
         }
 
-        return Resolve(written ?? localities[0], written, LocalityAlerts.LocalityBoundary);
+        return Resolve(likeliest, written, LocalityAlerts.LocalityBoundary);
     }
 
     /// <summary>

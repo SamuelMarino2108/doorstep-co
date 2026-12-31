@@ -221,7 +221,7 @@ public sealed class LocalityReviewerTests
     [InlineData("Carrera 206 con calle 300, Chía", "", "BOGOTA", LocalityAlerts.OtherMunicipality)]
     [InlineData("Carrera 207 con calle 300, Suba", "", "SUBA", LocalityAlerts.LocalityBoundary)]
     [InlineData("Carrera 207 con calle 300", "SUBA", null, LocalityAlerts.LocalityBoundary)]
-    [InlineData("Carrera 207 con calle 300", "BOSA", null, LocalityAlerts.LocalityBoundary)]
+    [InlineData("Carrera 207 con calle 300", "BOSA", "USAQUEN", LocalityAlerts.LocalityBoundary)]
     [InlineData("Carrera 200 con calle 300", "USME", null, LocalityAlerts.CheckQuadrant)]
     [InlineData("Carrera 200 con calle 300 sur", "", "USME", null)]
     [InlineData("Carrera 204 con calle 300", "", "USME", LocalityAlerts.CheckQuadrant)]
