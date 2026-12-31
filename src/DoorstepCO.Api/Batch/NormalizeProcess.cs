@@ -30,7 +30,7 @@ internal static class NormalizeProcess
         [
             new(result.Normalized ?? string.Empty),
             new(string.Empty, result.Confidence),
-            new(string.Join(IssueSeparator, result.Issues.Select(issue => issue.Message))),
+            new(string.Join(IssueSeparator, result.Issues.Select(IssueTexts.For))),
         ];
     }
 }

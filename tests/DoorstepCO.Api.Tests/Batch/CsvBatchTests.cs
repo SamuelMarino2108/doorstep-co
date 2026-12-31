@@ -17,11 +17,11 @@ public sealed class CsvBatchTests
         output.Should().Be(
             "ID;DIRECCION;CIUDAD;NORMALIZADA;CONFIANZA;PROBLEMAS\r\n" +
             "1;cll 59 a bis sur # 80-12;Bogotá;CL 59A BIS SUR 80 12;1.00;\r\n" +
-            "2;frente al parque;Cali;;0.00;The address could not be recognized as an urban address.\r\n");
+            "2;frente al parque;Cali;;0.00;No se reconoce como una dirección urbana (tipo de vía, número, cruce y placa).\r\n");
     }
 
     [Fact]
-    public void Normalize_AddressWithSeveralIssues_JoinsIssueMessagesInOneQuotedCell()
+    public void Normalize_AddressWithSeveralIssues_JoinsIssueTextsInOneQuotedCell()
     {
         var input = "DIRECCION;ID\ncll 0 # 2-3 frente al parque;1\n";
 
@@ -29,8 +29,8 @@ public sealed class CsvBatchTests
 
         output.Should().EndWith(
             ";1;CL 0 2 03 FRENTE AL PARQUE;0.30;\"" +
-            "Text after the address was not recognized and was kept as remarks. \"\"frente al parque\"\"; " +
-            "The road, crossing road or plate number is 0.\"\r\n");
+            "No se reconoce un texto y se dejó al final: «frente al parque».; " +
+            "La vía, el cruce o la placa es 0.\"\r\n");
     }
 
     [Theory]

@@ -24,7 +24,7 @@ public sealed class XlsxBatchTests
         sheet.Cell(2, 6).IsEmpty().Should().BeTrue();
         sheet.Cell(3, 4).IsEmpty().Should().BeTrue();
         sheet.Cell(3, 5).Value.GetNumber().Should().Be(0.0);
-        sheet.Cell(3, 6).GetString().Should().Be("The address could not be recognized as an urban address.");
+        sheet.Cell(3, 6).GetString().Should().Be("No se reconoce como una dirección urbana (tipo de vía, número, cruce y placa).");
         sheet.Cell(2, 1).GetValue<int>().Should().Be(1);
         sheet.Cell(2, 3).GetString().Should().Be("Bogotá");
     }

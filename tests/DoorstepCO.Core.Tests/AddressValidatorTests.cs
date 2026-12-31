@@ -72,6 +72,7 @@ public sealed class AddressValidatorTests
         var result = AddressValidator.Validate("calle 59 # 80-12 frente al parque");
 
         result.Issues.Single().Message.Should().Contain("\"frente al parque\"");
+        result.Issues.Single().Detail.Should().Be("frente al parque");
     }
 
     [Theory]
@@ -108,6 +109,7 @@ public sealed class AddressValidatorTests
         result.Confidence.Should().Be(0.9);
         result.Issues.Select(issue => issue.Code).Should().Equal(IssueCode.CorrectedTypo);
         result.Issues.Single().Message.Should().Contain("\"carrerra\"");
+        result.Issues.Single().Detail.Should().Be("carrerra");
     }
 
     [Fact]

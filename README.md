@@ -139,7 +139,8 @@ curl -X POST http://localhost:5132/normalize \
   "issues": [
     {
       "code": "UnrecognizedText",
-      "message": "Text after the address was not recognized and was kept as remarks. \"frente al parque\""
+      "message": "Text after the address was not recognized and was kept as remarks. \"frente al parque\"",
+      "detail": "frente al parque"
     }
   ]
 }
@@ -158,7 +159,7 @@ with three columns appended:
 |---|---|
 | `NORMALIZADA` | The normalized address; empty when nothing could be recognized |
 | `CONFIANZA` | The confidence score, from `0.00` to `1.00` |
-| `PROBLEMAS` | The issue messages, separated by `; `; empty when there are none |
+| `PROBLEMAS` | The issues, in Spanish and separated by `; `; empty when there are none |
 
 Rows with a blank address keep the three cells empty. CSV files may be separated by commas, semicolons or tabs.
 
@@ -169,10 +170,10 @@ curl -F "file=@samples/direcciones.csv" http://localhost:5132/normalize/batch -o
 ```
 PEDIDO;DIRECCION;CIUDAD;NORMALIZADA;CONFIANZA;PROBLEMAS
 1001;cll 59 a bis sur # 80-12 apto 302;Bogotá;CL 59A BIS SUR 80 12 AP 302;1.00;
-1006;cl 10 # 5-51 frente al parque;Bogotá;CL 10 5 51 FRENTE AL PARQUE;0.70;"Text after the address was not recognized and was kept as remarks. ""frente al parque"""
-1007;vereda el salitre finca la esperanza;Bogotá;;0.00;"The address looks rural and does not follow the standard urban nomenclature.; The address could not be recognized as an urban address."
-1008;cra 15 # 0-45;Bogotá;CRA 15 0 45;0.60;The road, crossing road or plate number is 0.
-1010;mz 4 casa 12;Bogotá;MZ 4 CA 12;0.20;The address has no road, only complements, and does not follow the standard urban nomenclature.
+1006;cl 10 # 5-51 frente al parque;Bogotá;CL 10 5 51 FRENTE AL PARQUE;0.70;No se reconoce un texto y se dejó al final: «frente al parque».
+1007;vereda el salitre finca la esperanza;Bogotá;;0.00;"Parece una dirección rural (vereda, finca, km…) y no sigue la nomenclatura urbana.; No se reconoce como una dirección urbana (tipo de vía, número, cruce y placa)."
+1008;cra 15 # 0-45;Bogotá;CRA 15 0 45;0.60;La vía, el cruce o la placa es 0.
+1010;mz 4 casa 12;Bogotá;MZ 4 CA 12;0.20;No tiene vía, solo complementos, y no sigue la nomenclatura urbana.
 ```
 
 Errors are returned as `400 Bad Request` problem details with a `code`: `EmptyFile`, `MissingAddressColumn`,
@@ -259,7 +260,7 @@ Pushing a `v*` tag (for example `v0.2.0`) publishes `DoorstepCO.Core` to NuGet w
 ## Behavior changes in 0.3.0
 
 Doorstep CO is now scoped to Bogotá. The public API only gains the
-`DoorstepCO.Core.Localities` namespace, but some results change:
+`DoorstepCO.Core.Localities` namespace, `AddressIssue.Detail` and new issue codes, but some results change:
 
 - `RoadNumberOutOfRange` uses Bogotá's limits per axis: calles and diagonals up to 245, carreras and
   transversals up to 160, Sur and Este included. The crossing road is checked against the other axis, so
@@ -269,6 +270,8 @@ Doorstep CO is now scoped to Bogotá. The public API only gains the
 - A dash can separate the crossing road: `carrera 10a - 25b - 40`. A comma no longer joins the crossing road and the
   plate number: `carrera 10 # 204, 305` is now unparseable.
 - `autopista norte` is read as `AK 45` and `avenida ciudad de cali` as `AK 86`.
+- `PROBLEMAS` is written in Spanish. The messages of the library and of `POST /normalize` stay in English, and
+  `AddressIssue.Detail` holds the text they quote.
 - An address is found after other text (`TextBeforeAddress`), and a repeated road type is read once: `calle calle 59`.
 - `59abis` and the road letter N (`78n # 38-10`) are recognized, as are `apart` and `dig`.
 

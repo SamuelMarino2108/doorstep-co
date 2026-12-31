@@ -39,15 +39,13 @@ public static class AddressValidator
 
         if (misspelledRoadType is not null)
         {
-            issues.Add(new AddressIssue(
-                IssueCode.CorrectedTypo, IssueMessages.For(IssueCode.CorrectedTypo, misspelledRoadType)));
+            issues.Add(Issue(IssueCode.CorrectedTypo, misspelledRoadType));
         }
 
         var remarks = AddUnrecognizedTextIssue(issues, unrecognizedText);
         if (outcome.TextBefore is { Length: > 0 } textBefore)
         {
-            issues.Add(new AddressIssue(
-                IssueCode.TextBeforeAddress, IssueMessages.For(IssueCode.TextBeforeAddress, textBefore)));
+            issues.Add(Issue(IssueCode.TextBeforeAddress, textBefore));
             remarks = remarks is null
                 ? textBefore.ToUpperInvariant()
                 : $"{textBefore.ToUpperInvariant()} {remarks}";
@@ -118,7 +116,7 @@ public static class AddressValidator
         var code = StartsWithComplementKeyword(unrecognizedText)
             ? IssueCode.IncompleteComplement
             : IssueCode.UnrecognizedText;
-        issues.Add(new AddressIssue(code, IssueMessages.For(code, unrecognizedText)));
+        issues.Add(Issue(code, unrecognizedText));
         return unrecognizedText.ToUpperInvariant();
     }
 
@@ -126,6 +124,9 @@ public static class AddressValidator
         ComplementKeywords.TryGetComplementType(text.Split(' ')[0], out _);
 
     private static AddressIssue Issue(IssueCode code) => new(code, IssueMessages.For(code));
+
+    private static AddressIssue Issue(IssueCode code, string detail) =>
+        new(code, IssueMessages.For(code, detail)) { Detail = detail };
 
     private static ValidationResult Result(Address? address, IReadOnlyList<AddressIssue> issues) =>
         new(
