@@ -18,7 +18,8 @@ public sealed class LocalityEndpointTests : IDisposable
     [InlineData("Carrera 200 # 300A-10", "SUBA", null, null)]
     [InlineData("Carrera 200 # 300A-10", "BOSA", "SUBA", "Otra localidad")]
     [InlineData("Carrera 210 con calle 300", null, "BOSA", "Límite de localidad")]
-    [InlineData(null, null, null, "Dirección incompleta")]
+    [InlineData("Carrera 200 # 300A-10, Soacha", "SUBA", "SOACHA", "Otro municipio")]
+    [InlineData(null, null, "BOGOTA", "Dirección incompleta")]
     public async Task PostLocalities_Address_ReturnsCorrectionAndAlert(
         string? address, string? locality, string? correction, string? alert)
     {
@@ -84,7 +85,7 @@ public sealed class LocalityEndpointTests : IDisposable
         (await response.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Should().Be(
             "DIRECCION;ID;LOCALIDAD;ALERTAS\r\ncra 200 # 300a-10;1;SUBA;\r\n"
             + "cra 200 # 300a-12;2;SUBA;Placa no encontrada\r\n"
-            + "cra 200 # 999-1;3;;Dirección no encontrada\r\n;4;;\r\n");
+            + "cra 200 # 999-1;3;BOGOTA;Dirección no encontrada\r\n;4;;\r\n");
     }
 
     [Fact]

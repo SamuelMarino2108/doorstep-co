@@ -39,7 +39,7 @@ internal static class LocalityProcess
         var result = reviewer.Review(address, locality);
         return new RowResult(
             [
-                new(result.Correction is { } correction ? LocalityNames.For(correction) : string.Empty),
+                new(result.Correction ?? string.Empty),
                 new(result.Alert ?? string.Empty),
             ],
             result.Alert is null ? [] : [result.Alert]);
