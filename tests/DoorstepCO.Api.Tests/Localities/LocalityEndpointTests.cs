@@ -79,9 +79,9 @@ public sealed class LocalityEndpointTests : IDisposable
         var response = await CreateClient().PostAsync("/localities/batch", Upload("pedidos.csv", csv));
 
         (await response.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Should().Be(
-            "DIRECCION;ID;LOCALIDAD;ARREGLO;ALERTAS\r\ncra 200 # 300a-10;1;SUBA;SUBA;\r\n"
-            + "cra 200 # 300a-12;2;SUBA;SUBA;Placa no encontrada\r\n"
-            + "cra 200 # 999-1;3;;;Dirección no encontrada\r\n;4;;;\r\n");
+            "DIRECCION;ID;LOCALIDAD;ALERTAS\r\ncra 200 # 300a-10;1;SUBA;\r\n"
+            + "cra 200 # 300a-12;2;SUBA;Placa no encontrada\r\n"
+            + "cra 200 # 999-1;3;;Dirección no encontrada\r\n;4;;\r\n");
     }
 
     [Fact]
@@ -100,9 +100,9 @@ public sealed class LocalityEndpointTests : IDisposable
         using var output = new XLWorkbook(await response.Content.ReadAsStreamAsync());
         var result = output.Worksheet(1);
         result.Row(1).CellsUsed().Select(cell => cell.GetString())
-            .Should().Equal("DIRECCION", "LOCALIDAD", "ARREGLO", "ALERTAS");
+            .Should().Equal("DIRECCION", "LOCALIDAD", "ALERTAS");
         result.Row(2).CellsUsed().Select(cell => cell.GetString())
-            .Should().Equal("cra 200 # 300a-10", "SUBA", "SUBA");
+            .Should().Equal("cra 200 # 300a-10", "SUBA");
     }
 
     [Theory]
