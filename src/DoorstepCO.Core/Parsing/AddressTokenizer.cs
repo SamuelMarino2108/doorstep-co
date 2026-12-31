@@ -29,13 +29,15 @@ internal static class AddressTokenizer
         var commas = new HashSet<int>();
         var current = new StringBuilder();
         var currentKind = CharKind.Separator;
+        var followsDigit = false;
 
         foreach (var c in Normalize(input))
         {
             var kind = Classify(c);
             if (kind != currentKind || kind == CharKind.Symbol)
             {
-                Flush(current, tokens);
+                Flush(current, tokens, followsDigit);
+                followsDigit = currentKind == CharKind.Digit;
                 currentKind = kind;
             }
 
@@ -50,7 +52,7 @@ internal static class AddressTokenizer
             }
         }
 
-        Flush(current, tokens);
+        Flush(current, tokens, followsDigit);
         afterComma = commas;
         return tokens;
     }
@@ -83,7 +85,10 @@ internal static class AddressTokenizer
         _ => CharKind.Separator,
     };
 
-    private static void Flush(StringBuilder current, List<string> tokens)
+    /// <summary>
+    /// Adds the current token. <paramref name="followsDigit"/> tells whether it was written right after a digit.
+    /// </summary>
+    private static void Flush(StringBuilder current, List<string> tokens, bool followsDigit)
     {
         if (current.Length == 0)
         {
@@ -93,6 +98,10 @@ internal static class AddressTokenizer
         var token = current.ToString();
         current.Clear();
         if (tokens.Count > 0 && char.IsAsciiDigit(tokens[^1][0]) && BisKeywords.TrySplit(token, out var parts))
+        {
+            tokens.AddRange(parts);
+        }
+        else if (followsDigit && PlateSeparatorKeywords.TrySplit(token, out parts))
         {
             tokens.AddRange(parts);
         }

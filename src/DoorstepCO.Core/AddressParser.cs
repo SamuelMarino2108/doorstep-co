@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using DoorstepCO.Core.Normalization;
 using DoorstepCO.Core.Parsing;
+using DoorstepCO.Core.Validation;
 
 namespace DoorstepCO.Core;
 
@@ -10,6 +11,9 @@ namespace DoorstepCO.Core;
 /// </summary>
 public static class AddressParser
 {
+    private const int MinJoinedDigits = 4;
+    private const int JoinedPlateFactor = 100;
+
     /// <summary>
     /// Tries to parse a free-text address such as "cll 59 # 80-12".
     /// </summary>
@@ -60,6 +64,7 @@ public static class AddressParser
             }
 
             var next = start + 1;
+            SkipIf(tokens, ref next, PlateSeparatorKeywords.IsPlateSeparator);
             if (TryReadNumber(tokens, ref next, out _) || TryMatchRoadType(tokens, next, out _, ref misspelled))
             {
                 return null;
@@ -97,18 +102,11 @@ public static class AddressParser
         }
 
         ReadQuadrants(tokens, ref position, writtenOnRoad: true, quadrants);
-        SkipIf(tokens, ref position, token =>
-            PlateSeparatorKeywords.IsPlateSeparator(token) || token == AddressTokenizer.Dash);
+        SkipSeparators(tokens, ref position);
 
-        if (!TryReadRoadNumber(tokens, ref position, out var cross))
-        {
-            return null;
-        }
-
-        ReadQuadrants(tokens, ref position, writtenOnRoad: false, quadrants);
-        SkipIf(tokens, ref position, token => token == AddressTokenizer.Dash);
-
-        if (afterComma.Contains(position) || !TryReadNumber(tokens, ref position, out var plateNumber))
+        string? joinedPlate = null;
+        if (!TryReadCrossAndPlate(tokens, afterComma, ref position, quadrants, out var cross, out var plateNumber)
+            && !TryReadJoinedPlate(tokens, ref position, out cross, out plateNumber, out joinedPlate))
         {
             return null;
         }
@@ -132,7 +130,70 @@ public static class AddressParser
             Complements = complements,
         };
         return new ParseOutcome(
-            address, unrecognizedText, misspelledRoadType, string.Join(' ', tokens.Skip(stop)));
+            address, unrecognizedText, misspelledRoadType, string.Join(' ', tokens.Skip(stop)))
+        {
+            JoinedPlate = joinedPlate,
+        };
+    }
+
+    /// <summary>
+    /// Reads "80-12". When there is no plate number, <paramref name="position"/> and
+    /// <paramref name="quadrants"/> are left as they were.
+    /// </summary>
+    private static bool TryReadCrossAndPlate(
+        IReadOnlyList<string> tokens,
+        IReadOnlySet<int> afterComma,
+        ref int position,
+        List<(Quadrant Quadrant, bool WrittenOnRoad)> quadrants,
+        [NotNullWhen(true)] out RoadNumber? cross,
+        out int plateNumber)
+    {
+        var next = position;
+        var quadrantCount = quadrants.Count;
+        plateNumber = 0;
+        if (TryReadRoadNumber(tokens, ref next, out cross))
+        {
+            ReadQuadrants(tokens, ref next, writtenOnRoad: false, quadrants);
+            SkipIf(tokens, ref next, token => token == AddressTokenizer.Dash);
+            if (!afterComma.Contains(next) && TryReadNumber(tokens, ref next, out plateNumber))
+            {
+                position = next;
+                return true;
+            }
+        }
+
+        quadrants.RemoveRange(quadrantCount, quadrants.Count - quadrantCount);
+        return false;
+    }
+
+    /// <summary>
+    /// Reads a crossing road and a plate number written together after a separator: "# 8012" is "# 80-12". Plates
+    /// have two digits, and with four or more the number is too high to be only a road.
+    /// </summary>
+    private static bool TryReadJoinedPlate(
+        IReadOnlyList<string> tokens,
+        ref int position,
+        [NotNullWhen(true)] out RoadNumber? cross,
+        out int plateNumber,
+        [NotNullWhen(true)] out string? joined)
+    {
+        cross = null;
+        joined = null;
+        plateNumber = 0;
+        if (position >= tokens.Count
+            || !PlateSeparatorKeywords.IsPlateSeparator(tokens[position - 1])
+            || tokens[position].Length < MinJoinedDigits
+            || !int.TryParse(tokens[position], NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            || number / JoinedPlateFactor > AddressLimits.MaxCalleNumber)
+        {
+            return false;
+        }
+
+        (var crossNumber, plateNumber) = Math.DivRem(number, JoinedPlateFactor);
+        cross = new RoadNumber(crossNumber);
+        joined = tokens[position];
+        position++;
+        return true;
     }
 
     /// <summary>
@@ -306,7 +367,19 @@ public static class AddressParser
             position++;
         }
 
+        SkipSeparatorBeforeRoadNumber(tokens, ref position);
         return true;
+    }
+
+    /// <summary>
+    /// Skips the separator of "calle # 59 # 80-12". Only a number may follow it: a road is never named "no".
+    /// </summary>
+    private static void SkipSeparatorBeforeRoadNumber(IReadOnlyList<string> tokens, ref int position)
+    {
+        if (position + 1 < tokens.Count && char.IsAsciiDigit(tokens[position + 1][0]))
+        {
+            SkipIf(tokens, ref position, PlateSeparatorKeywords.IsPlateSeparator);
+        }
     }
 
     /// <summary>
@@ -528,6 +601,15 @@ public static class AddressParser
 
         position++;
         return true;
+    }
+
+    /// <summary>
+    /// Skips what separates the road from the crossing road: "#", "-" or "#-".
+    /// </summary>
+    private static void SkipSeparators(IReadOnlyList<string> tokens, ref int position)
+    {
+        SkipIf(tokens, ref position, PlateSeparatorKeywords.IsPlateSeparator);
+        SkipIf(tokens, ref position, token => token == AddressTokenizer.Dash);
     }
 
     private static void SkipIf(IReadOnlyList<string> tokens, ref int position, Func<string, bool> predicate)

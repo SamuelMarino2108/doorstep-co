@@ -376,4 +376,44 @@ public sealed class AddressValidatorTests
     {
         AddressValidator.Validate(input).Address.Should().BeNull();
     }
+
+    [Theory]
+    [InlineData("CALE 59C SUR 80B - 05 TORRE 3 APARTAMENTO 101", "CL 59C SUR 80B 05 TO 3 AP 101")]
+    [InlineData("CAR 20 #80-12", "CRA 20 80 12")]
+    [InlineData("CALLE #59B #80-12, TORRE 2", "CL 59B 80 12 TO 2")]
+    [InlineData("Edificio Roble calle # 59 # 80-12", "CL 59 80 12 ED ROBLE")]
+    [InlineData("CALLE 59C#-80-12", "CL 59C 80 12")]
+    [InlineData("CALLE 6CNO. 80A-12", "CL 6C 80A 12")]
+    public void Validate_IncompleteWriting_IsReadWithoutIssues(string input, string normalized)
+    {
+        var result = AddressValidator.Validate(input);
+
+        result.Normalized.Should().Be(normalized);
+        result.Issues.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("CALLE 59 SUR #8012, ,", "CL 59 SUR 80 12", "8012")]
+    [InlineData("calle 59 # 8012 sur apto 3", "CL 59 SUR 80 12 AP 3", "8012")]
+    [InlineData("carrera 10 no 20012", "CRA 10 200 12", "20012")]
+    public void Validate_CrossAndPlateTogether_AreSplitAndReported(string input, string normalized, string joined)
+    {
+        var result = AddressValidator.Validate(input);
+
+        result.Normalized.Should().Be(normalized);
+        result.Issues.Should().ContainSingle().Which.Should()
+            .Match<AddressIssue>(issue => issue.Code == IssueCode.JoinedPlateNumber && issue.Detail == joined);
+    }
+
+    [Theory]
+    [InlineData("calle 59 # 801")]
+    [InlineData("calle 59 8012")]
+    [InlineData("calle 59 # 99912")]
+    [InlineData("calle # 59 - 80")]
+    public void Validate_NumberThatMayNotHoldAPlate_IsUnparseable(string input)
+    {
+        var result = AddressValidator.Validate(input);
+
+        result.Issues.Should().ContainSingle().Which.Code.Should().Be(IssueCode.Unparseable);
+    }
 }

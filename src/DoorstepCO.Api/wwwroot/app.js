@@ -14,6 +14,7 @@ const issueTexts = {
     RoadNumberOutOfRange: () => "El número de la vía o del cruce es mayor que los de Bogotá (calle 245, carrera 160).",
     NonStandardAddress: () => "No tiene vía, solo complementos, y no sigue la nomenclatura urbana.",
     DoubleLetterRoad: () => "La vía o el cruce tiene dos letras, y en Bogotá no existen vías así. Revisa cuál es la correcta.",
+    JoinedPlateNumber: (detail) => `El cruce y la placa estaban pegados y se separaron: «${detail}».`,
 };
 
 const severeIssues = new Set(["Empty", "Unparseable", "RuralAddress"]);

@@ -36,6 +36,8 @@ internal static class IssueTexts
             "No tiene vía, solo complementos, y no sigue la nomenclatura urbana.",
         IssueCode.DoubleLetterRoad =>
             "La vía o el cruce tiene dos letras, y en Bogotá no existen vías así. Revisa cuál es la correcta.",
+        IssueCode.JoinedPlateNumber =>
+            $"El cruce y la placa estaban pegados y se separaron: «{issue.Detail}».",
         _ => throw new ArgumentOutOfRangeException(nameof(issue), issue.Code, null),
     };
 }

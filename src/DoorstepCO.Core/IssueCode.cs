@@ -64,4 +64,9 @@ public enum IssueCode
     /// The road or the crossing road has two letters, e.g. "Calle 44AE # 52-10". Bogotá has no such roads.
     /// </summary>
     DoubleLetterRoad,
+
+    /// <summary>
+    /// The crossing road and the plate number were written together and were split, e.g. "# 8012" read as "# 80-12".
+    /// </summary>
+    JoinedPlateNumber,
 }

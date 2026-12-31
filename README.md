@@ -80,6 +80,7 @@ result.Address;     // RoadType, Road, Cross, PlateNumber, Complements and Remar
 | `RoadNumberOutOfRange` | The calle is above 245 or the carrera above 160 (Sur and Este included) | 0.3 |
 | `DoubleLetterRoad` | The road or crossing road has two letters, e.g. `calle 44ae`; Bogotá has none | 0.3 |
 | `PlateNumberOutOfRange` | The plate number is greater than 250 | 0.3 |
+| `JoinedPlateNumber` | The crossing road and the plate number were written together and were split, e.g. `# 8012` read as `# 80-12` | 0.2 |
 | `NamedRoad` | The road is a name that could not be matched to its number, e.g. `av jimenez` | 0.2 |
 | `CorrectedTypo` | The road type was misspelled and corrected, e.g. `carrerra` | 0.1 |
 
@@ -289,6 +290,8 @@ Doorstep CO is now scoped to Bogotá. The public API only gains the
   `AddressIssue.Detail` holds the text they quote.
 - An address is found after other text (`TextBeforeAddress`), and a repeated road type is read once: `calle calle 59`.
 - Two roads without a plate number get the locality of their crossing, with the new alert `Falta la placa`.
+- More incomplete writing is read: `calle # 59 # 80-12`, `calle 59 #-80-12`, `calle 6cno. 82-25`, `cale`, `car`, and
+  `calle 59 # 8012`, which is flagged with `JoinedPlateNumber`.
 - `59abis` and the road letter N (`78n # 38-10`) are recognized, as are `apart` and `dig`.
 
 ## Behavior changes in 0.2.0

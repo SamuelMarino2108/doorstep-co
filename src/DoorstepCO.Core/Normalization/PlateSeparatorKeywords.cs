@@ -18,4 +18,15 @@ internal static class PlateSeparatorKeywords
     };
 
     public static bool IsPlateSeparator(string token) => _separators.Contains(token);
+
+    /// <summary>
+    /// Splits a road letter written together with the separator: "cno" in "calle 6cno. 82-25". A lone "n" is not
+    /// split, because "an" may be two road letters.
+    /// </summary>
+    public static bool TrySplit(string token, out IReadOnlyList<string> parts)
+    {
+        var isJoined = token.Length > 2 && IsPlateSeparator(token[1..]);
+        parts = isJoined ? [token[..1], token[1..]] : [];
+        return isJoined;
+    }
 }
