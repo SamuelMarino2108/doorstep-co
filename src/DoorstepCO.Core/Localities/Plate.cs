@@ -8,4 +8,11 @@ namespace DoorstepCO.Core.Localities;
 /// <param name="IsEast">Whether the address carries Este.</param>
 /// <param name="Locality">Official locality of the plate.</param>
 /// <param name="IsAmbiguous">Whether the same plate appears in more than one locality.</param>
-public sealed record Plate(int Number, bool IsSouth, bool IsEast, Locality Locality, bool IsAmbiguous = false);
+/// <param name="PostalCode">Postal code of the plate, or <see langword="null"/> when it is not known.</param>
+public sealed record Plate(
+    int Number,
+    bool IsSouth,
+    bool IsEast,
+    Locality Locality,
+    bool IsAmbiguous = false,
+    string? PostalCode = null);

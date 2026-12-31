@@ -30,4 +30,7 @@ public static class LocalityAlerts
     /// Neither the plate nor its block is known; the locality, if any, is estimated from the closest block.
     /// </summary>
     public const string AddressNotFound = "Dirección no encontrada";
+
+    /// <summary>The postal code belongs to a locality other than the one of the address.</summary>
+    public const string CheckPostalCode = "Revisar código postal";
 }

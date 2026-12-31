@@ -40,8 +40,8 @@ public sealed class LocalityEndpointTests : IDisposable
 
         response.Content.Headers.ContentDisposition!.FileNameStar.Should().Be("pedidos-localidades.csv");
         (await response.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Should().Be(
-            "ID;DIRECCION;LOCALIDAD;ARREGLO;ALERTAS\r\n1;cra 200 # 300a-10;BOGOTA;SUBA;\r\n"
-            + "2;cra 200 # 300a-12;Suba;;Placa no encontrada\r\n3;;;BOGOTA;Dirección incompleta\r\n;;;;\r\n");
+            "ID;DIRECCION;LOCALIDAD;ARREGLO;ALERTAS;CODIGO POSTAL\r\n1;cra 200 # 300a-10;BOGOTA;SUBA;;111111\r\n"
+            + "2;cra 200 # 300a-12;Suba;;Placa no encontrada;111111\r\n3;;;BOGOTA;Dirección incompleta;\r\n;;;;;\r\n");
     }
 
     [Fact]
@@ -71,6 +71,8 @@ public sealed class LocalityEndpointTests : IDisposable
         result.Cell(1, 6).GetString().Should().Be("ALERTAS");
         result.Cell(2, 5).GetString().Should().Be("SUBA");
         result.Cell(2, 6).GetString().Should().Be("Otra localidad");
+        result.Cell(1, 7).GetString().Should().Be("CODIGO POSTAL");
+        result.Cell(2, 7).GetString().Should().Be("111111");
     }
 
     [Fact]
@@ -83,9 +85,9 @@ public sealed class LocalityEndpointTests : IDisposable
         response.Headers.GetValues("X-Batch-Summary").Single().Should()
             .Contain("\"rows\":4,\"cleanRows\":1").And.Contain("\"count\":1,\"firstRows\":[3]");
         (await response.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Should().Be(
-            "DIRECCION;ID;LOCALIDAD;ALERTAS\r\ncra 200 # 300a-10;1;SUBA;\r\n"
-            + "cra 200 # 300a-12;2;SUBA;Placa no encontrada\r\n"
-            + "cra 200 # 999-1;3;BOGOTA;Dirección no encontrada\r\n;4;BOGOTA;Dirección incompleta\r\n");
+            "DIRECCION;ID;LOCALIDAD;ALERTAS;CODIGO POSTAL\r\ncra 200 # 300a-10;1;SUBA;;111111\r\n"
+            + "cra 200 # 300a-12;2;SUBA;Placa no encontrada;111111\r\n"
+            + "cra 200 # 999-1;3;BOGOTA;Dirección no encontrada;\r\n;4;BOGOTA;Dirección incompleta;\r\n");
     }
 
     [Fact]
@@ -104,9 +106,9 @@ public sealed class LocalityEndpointTests : IDisposable
         using var output = new XLWorkbook(await response.Content.ReadAsStreamAsync());
         var result = output.Worksheet(1);
         result.Row(1).CellsUsed().Select(cell => cell.GetString())
-            .Should().Equal("DIRECCION", "LOCALIDAD", "ALERTAS");
+            .Should().Equal("DIRECCION", "LOCALIDAD", "ALERTAS", "CODIGO POSTAL");
         result.Row(2).CellsUsed().Select(cell => cell.GetString())
-            .Should().Equal("cra 200 # 300a-10", "SUBA");
+            .Should().Equal("cra 200 # 300a-10", "SUBA", "111111");
     }
 
     [Fact]
@@ -182,12 +184,12 @@ public sealed class LocalityEndpointTests : IDisposable
     {
         var client = CreateClient(verified: true);
         await client.PostAsJsonAsync(
-            "/verified-addresses?confirm=true", new { address = "Cra 200 # 300A-10", locality = "Bosa" });
+            "/verified-addresses?confirm=true", new { address = "Cra 200 # 300A-10", locality = "Bosa", postalCode = "110721" });
 
         var response = await client.PostAsJsonAsync(
             "/localities", new { address = "KR 200 No 300 A 10 apto 1", locality = "BOGOTA" });
 
-        (await response.Content.ReadAsStringAsync()).Should().Be("{\"correction\":\"BOSA\",\"alert\":null}");
+        (await response.Content.ReadAsStringAsync()).Should().Be("{\"correction\":\"BOSA\",\"alert\":null,\"postalCode\":\"110721\"}");
         (await client.GetStringAsync("/verified-addresses?search=300a")).Should().Contain("BOSA");
         (await client.GetStringAsync("/verified-addresses?search=nada")).Should().Be("[]");
     }
@@ -210,6 +212,20 @@ public sealed class LocalityEndpointTests : IDisposable
         var backup = Directory.GetFiles(_plates.Folder, "*.bak.csv").Should().ContainSingle().Which;
         (await File.ReadAllBytesAsync(backup)).Should().Equal(original);
         (await File.ReadAllTextAsync(VerifiedPath)).Should().Contain("CL 1 # 2-3;BOSA").And.NotContain("CL 4");
+    }
+
+    [Fact]
+    public async Task PostVerifiedAddressesBatch_OldListWithoutPostalCode_AddsTheReviewedOne()
+    {
+        await File.WriteAllTextAsync(VerifiedPath, "DIRECCION;LOCALIDAD\nCL 1 # 2-3;USME\n");
+        var client = CreateClient(verified: true);
+
+        await client.PostAsync(
+            "/verified-addresses/batch?confirm=true",
+            Upload("b.csv", "DIRECCION;LOCALIDAD;ALERTAS;CODIGO POSTAL\nCL 1 # 2-3;USME;;110511\n"));
+
+        (await File.ReadAllTextAsync(VerifiedPath)).TrimStart('\uFEFF').Should().Be(
+            "DIRECCION;LOCALIDAD;CODIGO POSTAL\r\nCL 1 # 2-3;USME;110511\r\n");
     }
 
     [Fact]

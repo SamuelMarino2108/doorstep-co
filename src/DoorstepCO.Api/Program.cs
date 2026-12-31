@@ -67,7 +67,7 @@ app.MapPost("/normalize/batch", (
 app.MapPost("/localities", (LocalityRequest request) => ApiErrors.Handle(() =>
     {
         var result = CreateReviewer().Review(request.Address, request.Locality);
-        return Results.Ok(new LocalityResponse(result.Correction, result.Alert));
+        return Results.Ok(new LocalityResponse(result.Correction, result.Alert, result.PostalCode));
     }))
     .WithName("ReviewLocality")
     .WithTags("Localities")
@@ -79,7 +79,8 @@ app.MapPost("/localities/batch", (
     .WithName("ReviewLocalitiesBatch")
     .WithTags("Localities")
     .WithDescription("Upload a .csv or .xlsx file with DIRECCION and, optionally, LOCALIDAD columns; returns the "
-        + "same file with ARREGLO and ALERTAS columns appended, or LOCALIDAD and ALERTAS when LOCALIDAD was missing.")
+        + "same file with ARREGLO, ALERTAS and CODIGO POSTAL columns appended, or LOCALIDAD, ALERTAS and "
+        + "CODIGO POSTAL when LOCALIDAD was missing.")
     .DisableAntiforgery()
     .Produces(StatusCodes.Status200OK, contentType: "application/octet-stream")
     .ProducesProblem(StatusCodes.Status400BadRequest);

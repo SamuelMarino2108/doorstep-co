@@ -12,6 +12,7 @@ internal static class BatchColumns
     public const string LocalityHeader = "LOCALIDAD";
     public const string CorrectionHeader = "ARREGLO";
     public const string AlertsHeader = "ALERTAS";
+    public const string PostalCodeHeader = "CODIGO POSTAL";
     public const string NormalizedHeader = "NORMALIZADA";
     public const string ConfidenceHeader = "CONFIANZA";
     public const string IssuesHeader = "PROBLEMAS";

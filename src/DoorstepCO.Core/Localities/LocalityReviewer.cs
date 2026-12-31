@@ -27,17 +27,40 @@ public sealed class LocalityReviewer(
     /// </summary>
     /// <param name="address">The raw address text.</param>
     /// <param name="writtenLocality">The written locality. "BOGOTA", blank and unknown names mean it is not known.</param>
-    /// <returns>The correction and the alert for the row.</returns>
+    /// <returns>The correction, the alert and the postal code for the row.</returns>
     public LocalityAssignment Review(string? address, string? writtenLocality)
     {
         address ??= string.Empty;
         Locality? written = LocalityNames.TryParse(writtenLocality, out var parsed) ? parsed : null;
 
-        if (address.Length > 0 && verified?.Find(address) is { } verifiedLocality)
+        if (address.Length > 0 && verified?.Find(address) is { } entry)
         {
-            return Resolve(verifiedLocality, written, alert: null);
+            return Resolve(
+                entry.Locality, written, alert: null, entry.PostalCode ?? FindPostalCode(address, entry.Locality));
         }
 
+        var result = Locate(address, written, writtenLocality);
+        return result is { Alert: null, PostalCode: { } code } && !IsPostalCodeOf(result.Correction, written, code)
+            ? result with { Alert = LocalityAlerts.CheckPostalCode }
+            : result;
+    }
+
+    private static bool IsPostalCodeOf(string? correction, Locality? written, string code) =>
+        (LocalityNames.TryParse(correction, out var corrected) ? corrected : written) is { } locality
+        && PostalCodes.IsIn(code, locality);
+
+    /// <summary>
+    /// Finds the postal code of a verified address that was saved without it, only when its plate has the
+    /// verified locality.
+    /// </summary>
+    private string? FindPostalCode(string address, Locality locality) =>
+        Locate(address, written: null, writtenLocality: null) is { Alert: null } found
+        && found.Correction == LocalityNames.For(locality)
+            ? found.PostalCode
+            : null;
+
+    private LocalityAssignment Locate(string address, Locality? written, string? writtenLocality)
+    {
         var text = string.Join(' ', AddressTokenizer.Tokenize(address));
         var writtenPlace = string.Join(' ', AddressTokenizer.Tokenize(writtenLocality ?? string.Empty));
         IReadOnlyList<Locality> named = [.. LocalityNames.FindIn(text).Union(LocalityNames.FindIn(writtenPlace))];
@@ -97,8 +120,9 @@ public sealed class LocalityReviewer(
             .ToList();
         if (localities.Count == 0)
         {
-            return FindForgottenQuadrant(key, plates) is { } forgotten && named.All(locality => locality == forgotten)
-                ? Resolve(forgotten, written, LocalityAlerts.CheckQuadrant)
+            return FindForgottenQuadrant(key, plates) is var (forgotten, forgottenCode)
+                && named.All(locality => locality == forgotten)
+                ? Resolve(forgotten, written, LocalityAlerts.CheckQuadrant, forgottenCode)
                 : null;
         }
 
@@ -110,20 +134,23 @@ public sealed class LocalityReviewer(
         var likeliest = written is { } known && localities.Contains(known) ? known : localities[0];
         if (LocalityNames.FindIn(crossing.SurroundingText).Any(locality => !localities.Contains(locality)))
         {
-            return Found(likeliest, LocalityAlerts.LocalityMismatch);
+            return Found(likeliest, LocalityAlerts.LocalityMismatch, CodeIn(likeliest));
         }
 
         if (localities.Count == 1)
         {
-            return Resolve(localities[0], written, alert: null);
+            return Resolve(localities[0], written, alert: null, CodeIn(localities[0]));
         }
 
         if (named.Count == 1 && localities.Contains(named[0]))
         {
-            return Resolve(named[0], written, LocalityAlerts.LocalityBoundary);
+            return Resolve(named[0], written, LocalityAlerts.LocalityBoundary, CodeIn(named[0]));
         }
 
-        return Resolve(likeliest, written, LocalityAlerts.LocalityBoundary);
+        return Resolve(likeliest, written, LocalityAlerts.LocalityBoundary, CodeIn(likeliest));
+
+        string? CodeIn(Locality locality) =>
+            SharedPostalCode(plates.Where(plate => IsSameSide(plate, key) && plate.Locality == locality));
     }
 
     /// <summary>
@@ -163,16 +190,20 @@ public sealed class LocalityReviewer(
 
         if (named.Any(locality => locality != exact.Locality))
         {
-            return Found(exact.Locality, LocalityAlerts.LocalityMismatch);
+            return Found(exact.Locality, LocalityAlerts.LocalityMismatch, exact.PostalCode);
         }
 
         if (exact.IsAmbiguous)
         {
-            return Resolve(written ?? exact.Locality, written, LocalityAlerts.LocalityBoundary);
+            return Resolve(
+                written ?? exact.Locality,
+                written,
+                LocalityAlerts.LocalityBoundary,
+                written is null || written == exact.Locality ? exact.PostalCode : null);
         }
 
         var isReplaced = written is not null && written != exact.Locality;
-        return Resolve(exact.Locality, written, isReplaced ? LocalityAlerts.DifferentLocality : null);
+        return Resolve(exact.Locality, written, isReplaced ? LocalityAlerts.DifferentLocality : null, exact.PostalCode);
     }
 
     private LocalityAssignment ReviewMissingPlate(
@@ -180,36 +211,46 @@ public sealed class LocalityReviewer(
     {
         var otherVersions = plates
             .Where(plate => plate.Number == key.PlateNumber && KeepsQuadrants(plate, key))
-            .Select(plate => plate.Locality)
-            .Distinct()
             .ToList();
-        if (otherVersions.Count == 1)
+        if (otherVersions.Select(plate => plate.Locality).Distinct().Count() == 1)
         {
-            return Resolve(otherVersions[0], written, LocalityAlerts.CheckQuadrant);
+            return Resolve(
+                otherVersions[0].Locality, written, LocalityAlerts.CheckQuadrant, SharedPostalCode(otherVersions));
         }
 
         if (FindNearest(plates.Where(plate => IsSameSide(plate, key)), key) is { } nearest)
         {
-            return Resolve(nearest.Locality, written, LocalityAlerts.PlateNotFound);
+            return Resolve(nearest.Locality, written, LocalityAlerts.PlateNotFound, nearest.PostalCode);
         }
 
-        return FindForgottenQuadrant(key, plates) is { } found && named.All(locality => locality == found)
-            ? Resolve(found, written, LocalityAlerts.CheckQuadrant)
+        return FindForgottenQuadrant(key, plates) is var (found, code) && named.All(locality => locality == found)
+            ? Resolve(found, written, LocalityAlerts.CheckQuadrant, code)
             : ReviewUnknownBlock([key], named);
     }
 
     /// <summary>
-    /// Finds the locality of a block that only exists with a Sur or Este that was not written.
+    /// Finds the locality and postal code of a block that only exists with a Sur or Este that was not written.
     /// </summary>
-    private static Locality? FindForgottenQuadrant(AddressKey key, IReadOnlyList<Plate> plates)
+    private static (Locality Locality, string? PostalCode)? FindForgottenQuadrant(
+        AddressKey key, IReadOnlyList<Plate> plates)
     {
-        var localities = plates
+        var nearest = plates
             .Where(plate => KeepsQuadrants(plate, key))
             .GroupBy(plate => (plate.IsSouth, plate.IsEast))
-            .Select(side => FindNearest(side, key)!.Locality)
-            .Distinct()
+            .Select(side => FindNearest(side, key)!)
             .ToList();
-        return localities.Count == 1 ? localities[0] : null;
+        return nearest.Select(plate => plate.Locality).Distinct().Count() == 1
+            ? (nearest[0].Locality, SharedPostalCode(nearest))
+            : null;
+    }
+
+    /// <summary>
+    /// Returns the postal code that all the plates have, or <see langword="null"/> when they differ.
+    /// </summary>
+    private static string? SharedPostalCode(IEnumerable<Plate> plates)
+    {
+        var codes = plates.Select(plate => plate.PostalCode).Distinct().ToList();
+        return codes.Count == 1 ? codes[0] : null;
     }
 
     /// <summary>
@@ -278,15 +319,18 @@ public sealed class LocalityReviewer(
     private static bool KeepsQuadrants(Plate plate, AddressKey key) =>
         (plate.IsSouth || !key.IsSouth) && (plate.IsEast || !key.IsEast);
 
-    private static LocalityAssignment Resolve(Locality found, Locality? written, string? alert) =>
-        found == written ? _nothingToReview with { Alert = alert } : Found(found, alert);
+    private static LocalityAssignment Resolve(
+        Locality found, Locality? written, string? alert, string? postalCode) =>
+        found == written
+            ? _nothingToReview with { Alert = alert, PostalCode = postalCode }
+            : Found(found, alert, postalCode);
 
-    private static LocalityAssignment Found(Locality locality, string? alert) =>
-        new(LocalityNames.For(locality), alert);
+    private static LocalityAssignment Found(Locality locality, string? alert, string? postalCode) =>
+        new(LocalityNames.For(locality), alert, postalCode);
 
     /// <summary>
     /// The result of an address that is not located: its best known locality or, without one, only the city.
     /// </summary>
     private static LocalityAssignment Unlocated(Locality? locality, string alert) =>
-        locality is { } known ? Found(known, alert) : new(LocalityNames.Bogota, alert);
+        locality is { } known ? Found(known, alert, postalCode: null) : new(LocalityNames.Bogota, alert);
 }

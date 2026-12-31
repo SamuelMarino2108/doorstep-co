@@ -13,4 +13,10 @@ public enum SkipReason
 
     /// <summary>The same address appears with different localities.</summary>
     ConflictingLocalities,
+
+    /// <summary>The postal code is not one of Bogotá.</summary>
+    InvalidPostalCode,
+
+    /// <summary>The same address appears with different postal codes.</summary>
+    ConflictingPostalCodes,
 }

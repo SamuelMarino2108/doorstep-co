@@ -194,14 +194,16 @@ totals; the file never includes any of it.
 ### `POST /localities/batch`
 
 Upload a `.csv` or `.xlsx` file with a `DIRECCION` column and, optionally, a `LOCALIDAD` one. The response is the same file, named
-`<name>-localidades`, with two columns appended. The original columns never change.
+`<name>-localidades`, with three columns appended. The original columns never change.
 
 | Column | Content |
 |---|---|
 | `ARREGLO` | The right locality, only when it differs from the written one. When the address cannot be located, the written one is repeated here, or `BOGOTA` when there is none |
 | `ALERTAS` | What to review, one text per row; empty when there is nothing to review |
+| `CODIGO POSTAL` | The six-digit postal code of the address, when it is known |
 
-When the file has no `LOCALIDAD` column, the columns appended are `LOCALIDAD`, with the locality found, and `ALERTAS`.
+When the file has no `LOCALIDAD` column, the columns appended are `LOCALIDAD`, with the locality found,
+`ALERTAS` and `CODIGO POSTAL`.
 There is no `ARREGLO`, and what is said below about it applies to `LOCALIDAD`.
 
 When there is no `DIRECCION` or `LOCALIDAD` column, one with a similar name is read (`Dirección destinatario`,
@@ -221,9 +223,14 @@ estimate from the closest block.
 | `Otra localidad` | The written locality was replaced |
 | `Placa no encontrada` | Unknown plate; the locality is the one of the nearest plate on the block |
 | `Dirección no encontrada` | Neither the plate nor its block is known; the locality is the written one or, without it, an estimate or `BOGOTA` |
+| `Revisar código postal` | The postal code belongs to another locality; common at the edges, where the two official maps differ |
 
 An address with only two roads (`Calle 100 con carrera 15`, `Calle 59 # 80`) gets the locality of the plates at their
 crossing, without an alert.
+
+The postal code is the one of the exact plate. With `Placa no encontrada` it is the one of the nearest plate on the
+block, and a crossing only gets one when all its plates share it. It is blank when the locality is estimated or only
+written.
 
 A row without address or locality gets `BOGOTA` and `Dirección incompleta`, unless it has no data at all.
 
@@ -237,17 +244,19 @@ without one. Farther than that it is no better than a guess, so `ARREGLO` is `BO
 
 `Placa no encontrada` and `Dirección no encontrada` do not mean the address is wrong: new, rural and informal
 plates are often missing. `POST /localities` does the same for one address:
-`{"address": "...", "locality": "..."}` returns `{"correction": "...", "alert": "..."}`.
+`{"address": "...", "locality": "..."}` returns
+`{"correction": "...", "alert": "...", "postalCode": "..."}`.
 
 ### Verified addresses
 
-A list of addresses whose locality a person already verified. It is looked up before the plates, and ignores
+A list of addresses whose locality, and optionally postal code, a person already verified. It is looked up before the plates, and ignores
 differences in writing and complements. Because it holds real addresses, it is **off by default and on the public
 demo**; `dotnet run` turns it on through the launch profile.
 
 - Add addresses in the web UI, one by one or with a `.csv` or `.xlsx` file with `DIRECCION` and `LOCALIDAD`.
   A file returned by `/localities/batch` also works: rows that still have a text in `ALERTAS` are skipped, and
-  `ARREGLO` wins over `LOCALIDAD`.
+  `ARREGLO` wins over `LOCALIDAD`. `CODIGO POSTAL` is saved when present; without it, the one of the plate is used
+  if its locality is the verified one.
 - Nothing is saved without confirming a summary first (`confirm=true` in the API).
 - The list is `DoorstepCO/verified-addresses.csv` in the local application data folder (`%LOCALAPPDATA%` on
   Windows). A dated copy is kept before every change and never deleted.
@@ -261,11 +270,11 @@ demo**; `dotnet run` turns it on through the launch profile.
 ### Plate database
 
 `src/DoorstepCO.Api/Data/placas.zip` holds a read-only SQLite database that every build unzips, so there is nothing
-to download or configure. It is adapted from two open datasets of
-[Datos Abiertos Bogotá](https://datosabiertos.bogota.gov.co/), both under
+to download or configure. It is adapted from three open datasets of
+[Datos Abiertos Bogotá](https://datosabiertos.bogota.gov.co/), all under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): *Placa Domiciliaria* (Unidad Administrativa Especial de
-Catastro Distrital, November 2026) and *Localidad* (August 2022). Each plate was matched to the locality that
-contains it. The MIT license of this repository does not cover the data.
+Catastro Distrital, November 2026), *Localidad* (August 2022) and *Código Postal para Bogotá* (IDECA, July 2024).
+Each plate was matched to the locality and the postal code that contain it. The MIT license of this repository does not cover the data.
 
 ## Development
 

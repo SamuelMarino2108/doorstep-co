@@ -7,7 +7,7 @@ namespace DoorstepCO.Core.Localities;
 /// </summary>
 public sealed class VerifiedAddresses
 {
-    private readonly Dictionary<string, Locality> _localities = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, VerifiedAddressEntry> _entries = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VerifiedAddresses"/> class.
@@ -17,19 +17,18 @@ public sealed class VerifiedAddresses
     {
         ArgumentNullException.ThrowIfNull(entries);
 
-        foreach (var (address, locality) in entries)
+        foreach (var entry in entries)
         {
-            _localities[IdentityOf(address)] = locality;
+            _entries[IdentityOf(entry.Address)] = entry;
         }
     }
 
     /// <summary>
-    /// Finds the verified locality of an address.
+    /// Finds the verified entry of an address.
     /// </summary>
     /// <param name="address">The raw address text.</param>
-    /// <returns>The verified locality, or <see langword="null"/> when the address is not in the list.</returns>
-    public Locality? Find(string address) =>
-        _localities.TryGetValue(IdentityOf(address), out var locality) ? locality : null;
+    /// <returns>The verified entry, or <see langword="null"/> when the address is not in the list.</returns>
+    public VerifiedAddressEntry? Find(string address) => _entries.GetValueOrDefault(IdentityOf(address));
 
     /// <summary>
     /// Returns a text that is the same for every way of writing an address: its key, without complements, or the

@@ -4,12 +4,12 @@ using Microsoft.Data.Sqlite;
 namespace DoorstepCO.Api.Localities;
 
 /// <summary>
-/// Read-only access to placas.db: every plate of Bogotá's cadastre with its official locality.
+/// Read-only access to placas.db: every plate of Bogotá's cadastre with its official locality and postal code.
 /// </summary>
 internal sealed class PlateDatabase
 {
     private const string FindPlatesSql =
-        "SELECT placa, sur, este, localidad, dudosa FROM placas WHERE via = $road AND cruce = $cross";
+        "SELECT placa, sur, este, localidad, dudosa, codigo_postal FROM placas WHERE via = $road AND cruce = $cross";
 
     private const string FindBlocksSql = """
         SELECT cruce, sur, este, localidad, MAX(plates)
@@ -57,7 +57,8 @@ internal sealed class PlateDatabase
                 reader.GetBoolean(1),
                 reader.GetBoolean(2),
                 (Locality)reader.GetInt32(3),
-                reader.GetBoolean(4)));
+                reader.GetBoolean(4),
+                reader.IsDBNull(5) ? null : reader.GetString(5)));
         }
 
         return plates;

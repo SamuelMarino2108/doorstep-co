@@ -12,7 +12,7 @@ public sealed class VerifiedAddressesTests
     {
         var verified = new VerifiedAddresses([new VerifiedAddressEntry(saved, Locality.Usme)]);
 
-        verified.Find(searched).Should().Be(Locality.Usme);
+        verified.Find(searched)!.Locality.Should().Be(Locality.Usme);
     }
 
     [Theory]

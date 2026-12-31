@@ -50,6 +50,7 @@
                     <button type="button" id="copy-locality" class="button ghost">Copiar</button>
                 </div>
                 <ul id="locality-alert" class="issues"></ul>
+                <p id="postal-code" class="read-as"></p>
                 <p id="locality-address" class="read-as"></p>
             </div>
 
@@ -81,8 +82,9 @@
             <p class="hint" data-mode="localities">
                 Sube un <strong>.csv</strong> o <strong>.xlsx</strong> con las columnas <code>DIRECCION</code> y
                 <code>LOCALIDAD</code>. Te devolvemos el mismo archivo con <code>ARREGLO</code>, la localidad
-                correcta cuando cambia, y <code>ALERTAS</code>, lo que conviene revisar. Si falta
-                <code>LOCALIDAD</code>, agregamos esa columna y <code>ALERTAS</code>. También sirven nombres parecidos,
+                correcta cuando cambia, <code>ALERTAS</code>, lo que conviene revisar, y
+                <code>CODIGO POSTAL</code>. Si falta <code>LOCALIDAD</code>, la agregamos en lugar de
+                <code>ARREGLO</code>. También sirven nombres parecidos,
                 como <code>Dirección destinatario</code>.
             </p>
             <p class="hint" data-mode="normalize" hidden>
@@ -120,7 +122,8 @@
             <h2 id="verified-title">Direcciones verificadas</h2>
             <p class="hint">
                 Se buscan antes que las placas oficiales y se guardan solo en este computador. Agrega una, o sube un
-                <strong>.csv</strong> o <strong>.xlsx</strong> con <code>DIRECCION</code> y <code>LOCALIDAD</code>.
+                <strong>.csv</strong> o <strong>.xlsx</strong> con <code>DIRECCION</code>, <code>LOCALIDAD</code>
+                y, si lo tienes, <code>CODIGO POSTAL</code>.
                 También sirve un archivo devuelto por «Asignar localidad»: borra el texto de <code>ALERTAS</code> en
                 las filas que ya revisaste.
             </p>
@@ -131,6 +134,8 @@
                 <select id="verified-locality" required>
                     <option value="">Localidad</option>
                 </select>
+                <label for="verified-postal-code" class="visually-hidden">Código postal, opcional</label>
+                <input id="verified-postal-code" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Código postal (opcional)">
                 <button type="submit" class="button primary">Agregar</button>
             </form>
             <label class="file-row">Subir archivo <input id="verified-file" type="file" accept=".csv,.xlsx"></label>
@@ -152,8 +157,8 @@
     </main>
 
     <footer class="footer">
-        Las direcciones que consultas o procesas no se guardan. Localidades: Placa Domiciliaria (Catastro Distrital) y
-        Localidad, <a href="https://datosabiertos.bogota.gov.co/">Datos Abiertos Bogotá</a>,
+        Las direcciones que consultas o procesas no se guardan. Localidades y códigos postales: Placa Domiciliaria (Catastro
+        Distrital), Localidad y Código Postal, <a href="https://datosabiertos.bogota.gov.co/">Datos Abiertos Bogotá</a>,
         <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>, adaptadas.
     </footer>
 

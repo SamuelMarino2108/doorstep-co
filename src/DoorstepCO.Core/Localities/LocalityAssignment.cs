@@ -9,4 +9,7 @@ namespace DoorstepCO.Core.Localities;
 /// is not known. When the address cannot be located, it repeats the only locality written anywhere in the row.
 /// </param>
 /// <param name="Alert">One of <see cref="LocalityAlerts"/>, or <see langword="null"/> when there is none.</param>
-public sealed record LocalityAssignment(string? Correction, string? Alert);
+/// <param name="PostalCode">
+/// Postal code of the plate, the block or the crossing, or <see langword="null"/> when none of them is known.
+/// </param>
+public sealed record LocalityAssignment(string? Correction, string? Alert, string? PostalCode = null);

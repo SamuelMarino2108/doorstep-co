@@ -21,7 +21,7 @@ internal static class VerifiedAddressEndpoints
             .Produces<IEnumerable<VerifiedAddressItem>>();
 
         app.MapPost(Route, (VerifiedAddressRequest request, bool confirm = false) => ApiErrors.Handle(() =>
-                Import(store, [new(request.Address ?? string.Empty, request.Locality ?? string.Empty)], confirm)))
+                Import(store, [ToRow(request)], confirm)))
             .WithName("AddVerifiedAddress")
             .WithTags(Tag)
             .WithDescription("Without confirm=true, only returns what would change.")
@@ -35,12 +35,17 @@ internal static class VerifiedAddressEndpoints
                 }))
             .WithName("AddVerifiedAddresses")
             .WithTags(Tag)
-            .WithDescription("Upload a .csv or .xlsx file with DIRECCION and LOCALIDAD columns. Rows with a text in "
-                + "ALERTAS are skipped. Without confirm=true, only returns what would change.")
+            .WithDescription("Upload a .csv or .xlsx file with DIRECCION, LOCALIDAD and, optionally, CODIGO POSTAL "
+                + "columns. Rows with a text in ALERTAS are skipped. Without confirm=true, only returns what would change.")
             .DisableAntiforgery()
             .Produces<VerifiedImportSummary>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
     }
+
+    private static VerifiedAddressRow ToRow(VerifiedAddressRequest request) => new(
+        request.Address ?? string.Empty,
+        request.Locality ?? string.Empty,
+        PostalCode: request.PostalCode ?? string.Empty);
 
     private static IResult Import(
         VerifiedAddressStore store, IReadOnlyList<VerifiedAddressRow> rows, bool confirm) =>
@@ -63,7 +68,8 @@ internal static class VerifiedAddressEndpoints
 
         return entries
             .Take(MaxSearchResults)
-            .Select(entry => new VerifiedAddressItem(entry.Address, LocalityNames.For(entry.Locality)))
+            .Select(entry => new VerifiedAddressItem(
+                entry.Address, LocalityNames.For(entry.Locality), entry.PostalCode))
             .ToList();
     }
 }

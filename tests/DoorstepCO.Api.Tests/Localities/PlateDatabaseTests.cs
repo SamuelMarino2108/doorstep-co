@@ -12,7 +12,7 @@ public sealed class PlateDatabaseTests(TestPlates plates) : IClassFixture<TestPl
 
         found.Should().BeEquivalentTo<Plate>(
         [
-            new(10, IsSouth: false, IsEast: false, Locality.Suba),
+            new(10, IsSouth: false, IsEast: false, Locality.Suba, PostalCode: "111111"),
             new(10, IsSouth: true, IsEast: false, Locality.Usme, IsAmbiguous: true),
         ]);
     }

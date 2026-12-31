@@ -23,7 +23,8 @@ internal sealed class VerifiedAddressStore(string path)
 
         var rows = VerifiedAddressRows.Read(Path.GetFileName(path), ReadShared());
         return [.. rows.Select(row => LocalityNames.TryParse(row.Locality, out var locality)
-            ? new VerifiedAddressEntry(row.Address, locality)
+            ? new VerifiedAddressEntry(
+                row.Address, locality, string.IsNullOrWhiteSpace(row.PostalCode) ? null : row.PostalCode.Trim())
             : throw new InvalidDataException($"Unknown locality '{row.Locality}' in '{path}'."))];
     }
 
@@ -59,8 +60,11 @@ internal sealed class VerifiedAddressStore(string path)
 
         IReadOnlyList<string>[] rows =
         [
-            [BatchColumns.AddressHeader, BatchColumns.LocalityHeader],
-            .. entries.Select(entry => new[] { entry.Address, LocalityNames.For(entry.Locality) }),
+            [BatchColumns.AddressHeader, BatchColumns.LocalityHeader, BatchColumns.PostalCodeHeader],
+            .. entries.Select(entry => new[]
+            {
+                entry.Address, LocalityNames.For(entry.Locality), entry.PostalCode ?? string.Empty,
+            }),
         ];
         var temporaryPath = path + ".tmp";
         File.WriteAllBytes(temporaryPath, CsvBatch.Write(rows, Delimiter));

@@ -250,7 +250,7 @@ public sealed class LocalityReviewerTests
     }
 
     [Fact]
-    public void LocalityAlerts_Texts_AreTheEightAgreedOnes()
+    public void LocalityAlerts_Texts_AreTheAgreedOnes()
     {
         var texts = typeof(LocalityAlerts)
             .GetFields(BindingFlags.Public | BindingFlags.Static)
@@ -258,8 +258,71 @@ public sealed class LocalityReviewerTests
 
         texts.Should().BeEquivalentTo(
             "Dirección incompleta", "Otro municipio", "Revisar Sur o Este", "Localidad no coincide",
-            "Límite de localidad", "Otra localidad", "Placa no encontrada", "Dirección no encontrada");
+            "Límite de localidad", "Otra localidad", "Placa no encontrada", "Dirección no encontrada",
+            "Revisar código postal");
     }
+
+    [Theory]
+    [InlineData("Carrera 200 # 300-10", "BOGOTA", "111111", null)]
+    [InlineData("Carrera 200 # 300-10", "SUBA", "111111", null)]
+    [InlineData("Carrera 200 # 300-10", "BOSA", "111111", LocalityAlerts.DifferentLocality)]
+    [InlineData("Carrera 200 # 300-10, Usme", "", "111111", LocalityAlerts.LocalityMismatch)]
+    [InlineData("Carrera 200 # 300-13", "", "111121", LocalityAlerts.PlateNotFound)]
+    [InlineData("Carrera 200 # 300-20", "", "110111", LocalityAlerts.CheckPostalCode)]
+    [InlineData("Carrera 200 # 300-20", "SUBA", "110111", LocalityAlerts.CheckPostalCode)]
+    [InlineData("Carrera 200 # 300-30", "", "111151", LocalityAlerts.LocalityBoundary)]
+    [InlineData("Carrera 200 # 300-30", "SUBA", null, LocalityAlerts.LocalityBoundary)]
+    [InlineData("Carrera 200 # 300-41", "", null, null)]
+    [InlineData("Carrera 200 # 301-10", "SUBA", null, LocalityAlerts.AddressNotFound)]
+    [InlineData("frente al parque", "SUBA", null, LocalityAlerts.IncompleteAddress)]
+    [InlineData("Carrera 200 # 300-10, Soacha", "", null, LocalityAlerts.OtherMunicipality)]
+    [InlineData("Carrera 201 # 300-10", "", "110511", LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 201 # 300-90", "", "110511", LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 201 # 300-10", "USME", "110511", LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 201 con calle 300 sur", "", "110511", null)]
+    [InlineData("Carrera 202 con calle 300", "", null, null)]
+    public void Review_KnownPostalCodes_ReturnsTheOneOfThePlateOrItsBlock(
+        string address, string written, string? postalCode, string? alert)
+    {
+        var result = new LocalityReviewer(FindPostalPlates, FindBlocks).Review(address, written);
+
+        result.PostalCode.Should().Be(postalCode);
+        result.Alert.Should().Be(alert);
+    }
+
+    [Theory]
+    [InlineData(Locality.Suba, "111156", "111156")]
+    [InlineData(Locality.Suba, null, "111111")]
+    [InlineData(Locality.Usme, null, null)]
+    public void Review_VerifiedAddress_UsesItsPostalCodeOrTheOneOfItsPlate(
+        Locality locality, string? saved, string? expected)
+    {
+        var verified = new VerifiedAddresses([new("KR 200 300 10", locality, saved)]);
+
+        var result = new LocalityReviewer(FindPostalPlates, FindBlocks, verified)
+            .Review("Carrera 200 # 300-10", "BOGOTA");
+
+        result.Should().Be(new LocalityAssignment(LocalityNames.For(locality), null, expected));
+    }
+
+    private static IReadOnlyList<Plate> FindPostalPlates(string road, string cross) => (road, cross) switch
+    {
+        ("KR200", "300") =>
+        [
+            new(10, false, false, Locality.Suba, PostalCode: "111111"),
+            new(15, false, false, Locality.Suba, PostalCode: "111121"),
+            new(20, false, false, Locality.Suba, PostalCode: "110111"),
+            new(30, false, false, Locality.AntonioNarino, IsAmbiguous: true, PostalCode: "111151"),
+            new(41, false, false, Locality.Suba),
+        ],
+        ("KR201", "300") => [new(10, true, false, Locality.Usme, PostalCode: "110511")],
+        ("KR202", "300") =>
+        [
+            new(10, false, false, Locality.Suba, PostalCode: "111111"),
+            new(12, false, false, Locality.Suba, PostalCode: "111121"),
+        ],
+        _ => [],
+    };
 
     private static IReadOnlyList<Plate> FindPlates(string road, string cross) =>
         _plates.GetValueOrDefault((road, cross), []);

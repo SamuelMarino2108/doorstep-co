@@ -53,6 +53,53 @@ public sealed class VerifiedAddressImportTests
         import.Entries.Should().ContainSingle().Which.Locality.Should().Be(Locality.Bosa);
     }
 
+    [Theory]
+    [InlineData("760001")]
+    [InlineData("11111")]
+    [InlineData("11051A")]
+    public void Plan_InvalidPostalCode_IsSkipped(string postalCode)
+    {
+        var import = VerifiedAddressImport.Plan(_current, [new("CL 1 # 2-3", "USME", PostalCode: postalCode)]);
+
+        import.Skipped.Should().Equal(new SkippedAddress("CL 1 # 2-3", SkipReason.InvalidPostalCode));
+    }
+
+    [Theory]
+    [InlineData("SUBA", "111121", "111121")]
+    [InlineData("BOSA", "", null)]
+    [InlineData("BOSA", "110711", "110711")]
+    public void Plan_KnownAddressWithAnotherPostalCodeOrLocality_ReportsChange(
+        string locality, string imported, string? expected)
+    {
+        VerifiedAddressEntry[] current = [_current[0] with { PostalCode = "111111" }];
+
+        var import = VerifiedAddressImport.Plan(current, [new("CRA 200 # 300-10", locality, PostalCode: imported)]);
+
+        import.Changed.Should().ContainSingle().Which.ToPostalCode.Should().Be(expected);
+        import.Entries.Should().ContainSingle().Which.PostalCode.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Plan_KnownAddressWithoutPostalCode_KeepsTheSavedOne()
+    {
+        VerifiedAddressEntry[] current = [_current[0] with { PostalCode = "111111" }];
+
+        var import = VerifiedAddressImport.Plan(current, [new("CRA 200 # 300-10", "SUBA")]);
+
+        import.UnchangedCount.Should().Be(1);
+        import.Entries.Should().Equal(current);
+    }
+
+    [Fact]
+    public void Plan_SameAddressWithTwoPostalCodes_SkipsEveryOccurrence()
+    {
+        var import = VerifiedAddressImport.Plan(
+            _current, [new("CL 1 # 2-3", "USME", PostalCode: "110511"), new("CLL 1 # 2-3", "USME", PostalCode: "110521")]);
+
+        import.Skipped.Select(row => row.Reason).Should().Equal(
+            SkipReason.ConflictingPostalCodes, SkipReason.ConflictingPostalCodes);
+    }
+
     [Fact]
     public void Plan_RepeatedRows_AreAddedOnceAndKnownOnesCounted()
     {

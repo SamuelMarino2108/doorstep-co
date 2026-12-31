@@ -27,6 +27,7 @@ const localityAlertTexts = {
     "Límite de localidad": "La placa o el cruce está entre dos localidades.",
     "Placa no encontrada": "La localidad es la de la placa más cercana en la misma cuadra.",
     "Dirección no encontrada": "Ni la placa ni su cuadra están en Catastro. La localidad es la escrita o una estimada; si no hay, queda BOGOTA.",
+    "Revisar código postal": "El código postal es de otra localidad. Pasa en los límites, donde los dos mapas oficiales no coinciden.",
 };
 
 const batchErrorTexts = {
@@ -190,8 +191,9 @@ function renderResult(result) {
     }));
 }
 
-function renderLocality({ correction, alert }, normalized) {
+function renderLocality({ correction, alert, postalCode }, normalized) {
     $("locality").textContent = correction;
+    $("postal-code").textContent = postalCode ? `Código postal: ${postalCode}` : "Código postal: no se encontró.";
 
     const item = listItem(alert ? "" : "Sin alertas.");
     if (alert) {
@@ -390,7 +392,13 @@ const skipReasonTexts = {
     PendingAlert: "todavía tiene una alerta",
     UnknownLocality: "no tiene una localidad conocida",
     ConflictingLocalities: "aparece con localidades distintas",
+    InvalidPostalCode: "el código postal no es de Bogotá",
+    ConflictingPostalCodes: "aparece con códigos postales distintos",
 };
+
+function withPostalCode(locality, postalCode) {
+    return postalCode ? `${locality} ${postalCode}` : locality;
+}
 
 const maxDetails = 50;
 let sendVerified = null;
@@ -410,7 +418,8 @@ async function previewVerified(send) {
         $("verified-summary").textContent = `${summary.added.length} nuevas, ${summary.changed.length} cambian, `
             + `${summary.unchangedCount} ya estaban y ${summary.skipped.length} se omiten.`;
         const details = [
-            ...summary.changed.map((change) => `${change.address}: ${change.from} → ${change.to}`),
+            ...summary.changed.map((change) => `${change.address}: `
+                + `${withPostalCode(change.from, change.fromPostalCode)} → ${withPostalCode(change.to, change.toPostalCode)}`),
             ...summary.skipped.map((row) => `Se omite ${row.address}: ${skipReasonTexts[row.reason] ?? row.reason}.`),
         ];
         const shown = details.slice(0, maxDetails);
@@ -434,7 +443,11 @@ function listItem(text) {
 
 $("verified-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const entry = { address: $("verified-address").value, locality: $("verified-locality").value };
+    const entry = {
+        address: $("verified-address").value,
+        locality: $("verified-locality").value,
+        postalCode: $("verified-postal-code").value,
+    };
     previewVerified((confirm) => postJson(`verified-addresses?confirm=${confirm}`, entry));
 });
 
@@ -480,7 +493,8 @@ async function searchVerified() {
     }
     const found = await response.json();
     $("verified-results").replaceChildren(...(found.length > 0
-        ? found.map((entry) => listItem(`${entry.address} · ${entry.locality}`))
+        ? found.map((entry) => listItem(
+            `${entry.address} · ${withPostalCode(entry.locality, entry.postalCode)}`))
         : [listItem("No hay direcciones para mostrar.")]));
 }
 
