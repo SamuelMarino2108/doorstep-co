@@ -187,8 +187,8 @@ several fit, or none does, the error lists them in `columns`, and the `addressCo
 read. The web UI asks for it.
 
 The `X-Batch-Summary` response header holds a JSON summary: the column read, the rows, those with nothing to review,
-and how many rows have each alert or issue, with the numbers of the first ten. The web UI shows it; the file never
-includes it.
+and how many rows have each alert or issue, with the numbers of the first ten. The web UI shows only the
+totals; the file never includes any of it.
 
 ### `POST /localities/batch`
 

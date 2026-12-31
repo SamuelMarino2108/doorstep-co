@@ -16,22 +16,6 @@ const issueTexts = {
     DoubleLetterRoad: () => "La vía o el cruce tiene dos letras, y en Bogotá no existen vías así. Revisa cuál es la correcta.",
 };
 
-const issueNames = {
-    Empty: "Dirección vacía",
-    Unparseable: "No se reconoce la dirección",
-    RuralAddress: "Dirección rural",
-    UnrecognizedText: "Texto que no se reconoce",
-    TextBeforeAddress: "Texto antes de la dirección",
-    ZeroNumber: "Vía, cruce o placa en 0",
-    PlateNumberOutOfRange: "Placa demasiado alta",
-    NamedRoad: "Vía escrita por su nombre",
-    IncompleteComplement: "Complemento incompleto",
-    CorrectedTypo: "Tipo de vía corregido",
-    RoadNumberOutOfRange: "Vía o cruce fuera de rango",
-    NonStandardAddress: "Solo complementos, sin vía",
-    DoubleLetterRoad: "Vía con dos letras",
-};
-
 const severeIssues = new Set(["Empty", "Unparseable", "RuralAddress"]);
 
 const localityAlertTexts = {
@@ -370,20 +354,10 @@ function showBatchError(problem) {
     $("column-form").hidden = false;
 }
 
-function showSummary({ addressColumn, rows, cleanRows, findings }) {
+function showSummary({ addressColumn, rows, cleanRows }) {
     $("summary-rows").textContent = rows;
     $("summary-clean").textContent = cleanRows;
     $("summary-review").textContent = rows - cleanRows;
-    $("summary-findings").replaceChildren(...findings.map(({ name, count, firstRows }) => {
-        const item = document.createElement("li");
-        const title = document.createElement("strong");
-        title.textContent = `${issueNames[name] ?? name}: ${count}`;
-        const where = document.createElement("span");
-        where.className = "finding-rows";
-        where.textContent = `${count === 1 ? "Fila" : "Filas"} ${firstRows.join(", ")}${count > firstRows.length ? "…" : ""}`;
-        item.append(title, where);
-        return item;
-    }));
     $("summary-column").textContent = `Direcciones leídas de la columna «${addressColumn}». `
         + "Este resumen solo se ve aquí: no se agrega al archivo.";
     $("batch-summary").hidden = false;

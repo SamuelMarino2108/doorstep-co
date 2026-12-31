@@ -370,11 +370,6 @@ a.button {
     font-size: 1rem;
 }
 
-.finding-rows {
-    display: block;
-    color: var(--muted);
-}
-
 #column-form .single-form {
     margin-top: 8px;
 }
