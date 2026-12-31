@@ -8,9 +8,6 @@ public static class LocalityAlerts
     /// <summary>The address is blank, unreadable, or has no crossing road or known crossing.</summary>
     public const string IncompleteAddress = "Dirección incompleta";
 
-    /// <summary>Only two roads are written; the locality is the one of their crossing.</summary>
-    public const string MissingPlate = "Falta la placa";
-
     /// <summary>The row names a municipality other than Bogotá.</summary>
     public const string OtherMunicipality = "Otro municipio";
 

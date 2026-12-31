@@ -49,13 +49,14 @@ public sealed class LocalityReviewer(
                 return reviewed;
             }
 
-            var isElsewhere = MunicipalityKeywords.AppearIn(text) || MunicipalityKeywords.AppearIn(writtenPlace);
-            return new(named.Count == 1 && !isElsewhere ? named[0] : null, LocalityAlerts.IncompleteAddress);
+            return MunicipalityKeywords.AppearIn(text) || MunicipalityKeywords.AppearIn(writtenPlace)
+                ? ReviewElsewhere(text, writtenPlace) with { Alert = LocalityAlerts.IncompleteAddress }
+                : Unlocated(named.Count == 1 ? named[0] : null, LocalityAlerts.IncompleteAddress);
         }
 
         if (MunicipalityKeywords.AppearIn(outcome.SurroundingText) || MunicipalityKeywords.AppearIn(writtenPlace))
         {
-            return new(null, LocalityAlerts.OtherMunicipality);
+            return ReviewElsewhere(outcome.SurroundingText, writtenPlace);
         }
 
         var candidates = AddressKey.CandidatesFor(outcome.Address);
@@ -79,7 +80,7 @@ public sealed class LocalityReviewer(
     {
         if (MunicipalityKeywords.AppearIn(crossing.SurroundingText) || MunicipalityKeywords.AppearIn(writtenPlace))
         {
-            return new(null, LocalityAlerts.OtherMunicipality);
+            return ReviewElsewhere(crossing.SurroundingText, writtenPlace);
         }
 
         if (FindCrossing(crossing) is not var (key, plates))
@@ -106,14 +107,15 @@ public sealed class LocalityReviewer(
             return new(null, LocalityAlerts.CheckQuadrant);
         }
 
+        var likeliest = written is { } known && localities.Contains(known) ? known : localities[0];
         if (LocalityNames.FindIn(crossing.SurroundingText).Any(locality => !localities.Contains(locality)))
         {
-            return new(null, LocalityAlerts.LocalityMismatch);
+            return Found(likeliest, LocalityAlerts.LocalityMismatch);
         }
 
         if (localities.Count == 1)
         {
-            return Resolve(localities[0], written, LocalityAlerts.MissingPlate);
+            return Resolve(localities[0], written, alert: null);
         }
 
         if (named.Count == 1 && localities.Contains(named[0]))
@@ -121,7 +123,7 @@ public sealed class LocalityReviewer(
             return Resolve(named[0], written, LocalityAlerts.LocalityBoundary);
         }
 
-        return new(written is null ? localities[0] : null, LocalityAlerts.LocalityBoundary);
+        return Resolve(likeliest, written, LocalityAlerts.LocalityBoundary);
     }
 
     /// <summary>
@@ -161,12 +163,12 @@ public sealed class LocalityReviewer(
 
         if (named.Any(locality => locality != exact.Locality))
         {
-            return new(null, LocalityAlerts.LocalityMismatch);
+            return Found(exact.Locality, LocalityAlerts.LocalityMismatch);
         }
 
         if (exact.IsAmbiguous)
         {
-            return new(written is null ? exact.Locality : null, LocalityAlerts.LocalityBoundary);
+            return Resolve(written ?? exact.Locality, written, LocalityAlerts.LocalityBoundary);
         }
 
         var isReplaced = written is not null && written != exact.Locality;
@@ -226,7 +228,7 @@ public sealed class LocalityReviewer(
     /// </summary>
     private LocalityAssignment ReviewUnknownBlock(
         IReadOnlyList<AddressKey> candidates, IReadOnlyList<Locality> named) =>
-        new(
+        Unlocated(
             named.Count switch
             {
                 0 => _estimator.Estimate(candidates),
@@ -234,6 +236,16 @@ public sealed class LocalityReviewer(
                 _ => null,
             },
             LocalityAlerts.AddressNotFound);
+
+    /// <summary>
+    /// Reviews a row that names another municipality. Only Soacha is written back.
+    /// </summary>
+    private static LocalityAssignment ReviewElsewhere(string text, string writtenPlace) =>
+        new(
+            MunicipalityKeywords.IsSoachaIn(text) || MunicipalityKeywords.IsSoachaIn(writtenPlace)
+                ? LocalityNames.Soacha
+                : LocalityNames.Bogota,
+            LocalityAlerts.OtherMunicipality);
 
     /// <summary>
     /// Finds the plates of the only candidate that exists. When both a calle and a carrera do, the one that has
@@ -267,5 +279,14 @@ public sealed class LocalityReviewer(
         (plate.IsSouth || !key.IsSouth) && (plate.IsEast || !key.IsEast);
 
     private static LocalityAssignment Resolve(Locality found, Locality? written, string? alert) =>
-        found == written ? _nothingToReview with { Alert = alert } : new(found, alert);
+        found == written ? _nothingToReview with { Alert = alert } : Found(found, alert);
+
+    private static LocalityAssignment Found(Locality locality, string? alert) =>
+        new(LocalityNames.For(locality), alert);
+
+    /// <summary>
+    /// The result of an address that is not located: its best known locality or, without one, only the city.
+    /// </summary>
+    private static LocalityAssignment Unlocated(Locality? locality, string alert) =>
+        locality is { } known ? Found(known, alert) : new(LocalityNames.Bogota, alert);
 }

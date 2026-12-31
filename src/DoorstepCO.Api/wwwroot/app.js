@@ -14,19 +14,19 @@ const issueTexts = {
     RoadNumberOutOfRange: () => "El número de la vía o del cruce es mayor que los de Bogotá (calle 245, carrera 160).",
     NonStandardAddress: () => "No tiene vía, solo complementos, y no sigue la nomenclatura urbana.",
     DoubleLetterRoad: () => "La vía o el cruce tiene dos letras, y en Bogotá no existen vías así. Revisa cuál es la correcta.",
+    JoinedPlateNumber: (detail) => `El cruce y la placa estaban pegados y se separaron: «${detail}».`,
 };
 
 const severeIssues = new Set(["Empty", "Unparseable", "RuralAddress"]);
 
 const localityAlertTexts = {
-    "Dirección incompleta": "No se reconocen la vía y el cruce, o el cruce no está en Catastro.",
-    "Falta la placa": "Solo tiene la vía y el cruce. La localidad es la de esa esquina.",
-    "Otro municipio": "La dirección nombra otro municipio.",
+    "Dirección incompleta": "No se reconocen la vía y el cruce, o el cruce no está en Catastro. Queda la localidad escrita o, si no hay, BOGOTA.",
+    "Otro municipio": "La dirección nombra otro municipio. Solo Soacha se escribe; los demás quedan como BOGOTA.",
     "Revisar Sur o Este": "Parece que falta escribir Sur o Este.",
-    "Localidad no coincide": "La dirección nombra una localidad distinta a la de su placa.",
+    "Localidad no coincide": "La dirección nombra una localidad distinta. Se escribió la calculada con su placa o su cruce.",
     "Límite de localidad": "La placa o el cruce está entre dos localidades.",
     "Placa no encontrada": "La localidad es la de la placa más cercana en la misma cuadra.",
-    "Dirección no encontrada": "Ni la placa ni su cuadra están en Catastro. Si hay localidad, es la escrita o una estimada.",
+    "Dirección no encontrada": "Ni la placa ni su cuadra están en Catastro. La localidad es la escrita o una estimada; si no hay, queda BOGOTA.",
 };
 
 const batchErrorTexts = {
@@ -191,10 +191,7 @@ function renderResult(result) {
 }
 
 function renderLocality({ correction, alert }, normalized) {
-    const locality = $("locality");
-    locality.textContent = correction ?? "Sin localidad";
-    locality.classList.toggle("empty", correction === null);
-    $("copy-locality").hidden = correction === null;
+    $("locality").textContent = correction;
 
     const item = listItem(alert ? "" : "Sin alertas.");
     if (alert) {

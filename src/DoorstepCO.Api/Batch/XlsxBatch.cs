@@ -36,8 +36,9 @@ internal static class XlsxBatch
         var lastRow = sheet.LastRowUsed()!.RowNumber();
         for (var row = headerRow.RowNumber() + 1; row <= lastRow; row++)
         {
-            var result = process.Evaluate(
-                [.. inputColumns.Select(column => sheet.Cell(row, column).GetFormattedString())]);
+            var result = HasData(sheet.Row(row))
+                ? process.Evaluate([.. inputColumns.Select(column => sheet.Cell(row, column).GetFormattedString())])
+                : RowResult.Blank(process.ResultHeaders.Count);
             for (var i = 0; i < result.Cells.Count; i++)
             {
                 SetIfNotEmpty(sheet, row, firstResultColumn + i, result.Cells[i]);
@@ -60,6 +61,12 @@ internal static class XlsxBatch
         var range = workbook.Worksheet(1).RangeUsed() ?? throw new BatchFileException(BatchError.EmptyFile);
         return [.. range.Rows().Select(row => row.Cells().Select(cell => cell.GetFormattedString()).ToArray())];
     }
+
+    /// <summary>
+    /// Whether someone wrote something in the row. Formulas alone do not count: they are often copied below the data.
+    /// </summary>
+    private static bool HasData(IXLRow row) =>
+        row.CellsUsed().Any(cell => !cell.HasFormula && !string.IsNullOrWhiteSpace(cell.GetFormattedString()));
 
     private static void SetIfNotEmpty(IXLWorksheet sheet, int row, int column, BatchCell cell)
     {

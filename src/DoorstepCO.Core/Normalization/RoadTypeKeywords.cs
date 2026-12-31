@@ -15,6 +15,7 @@ internal static class RoadTypeKeywords
         ["cl"] = RoadType.Calle,
         ["clle"] = RoadType.Calle,
         ["call"] = RoadType.Calle,
+        ["cale"] = RoadType.Calle,
 
         ["carrera"] = RoadType.Carrera,
         ["cra"] = RoadType.Carrera,
@@ -22,6 +23,7 @@ internal static class RoadTypeKeywords
         ["kr"] = RoadType.Carrera,
         ["cr"] = RoadType.Carrera,
         ["carr"] = RoadType.Carrera,
+        ["car"] = RoadType.Carrera,
         ["crr"] = RoadType.Carrera,
         ["crra"] = RoadType.Carrera,
         ["krra"] = RoadType.Carrera,

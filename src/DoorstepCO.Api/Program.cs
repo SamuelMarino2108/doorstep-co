@@ -67,8 +67,7 @@ app.MapPost("/normalize/batch", (
 app.MapPost("/localities", (LocalityRequest request) => ApiErrors.Handle(() =>
     {
         var result = CreateReviewer().Review(request.Address, request.Locality);
-        return Results.Ok(new LocalityResponse(
-            result.Correction is { } correction ? LocalityNames.For(correction) : null, result.Alert));
+        return Results.Ok(new LocalityResponse(result.Correction, result.Alert));
     }))
     .WithName("ReviewLocality")
     .WithTags("Localities")

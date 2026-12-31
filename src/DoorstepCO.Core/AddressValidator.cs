@@ -42,6 +42,11 @@ public static class AddressValidator
             issues.Add(Issue(IssueCode.CorrectedTypo, misspelledRoadType));
         }
 
+        if (outcome.JoinedPlate is { } joinedPlate)
+        {
+            issues.Add(Issue(IssueCode.JoinedPlateNumber, joinedPlate));
+        }
+
         var remarks = AddUnrecognizedTextIssue(issues, unrecognizedText);
         if (outcome.TextBefore is { Length: > 0 } textBefore)
         {

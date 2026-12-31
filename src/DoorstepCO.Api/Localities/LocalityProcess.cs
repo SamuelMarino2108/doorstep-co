@@ -31,15 +31,10 @@ internal static class LocalityProcess
 
     private static RowResult Evaluate(LocalityReviewer reviewer, string address, string locality)
     {
-        if (string.IsNullOrWhiteSpace(address) && string.IsNullOrWhiteSpace(locality))
-        {
-            return RowResult.Blank(cellCount: 2);
-        }
-
         var result = reviewer.Review(address, locality);
         return new RowResult(
             [
-                new(result.Correction is { } correction ? LocalityNames.For(correction) : string.Empty),
+                new(result.Correction ?? string.Empty),
                 new(result.Alert ?? string.Empty),
             ],
             result.Alert is null ? [] : [result.Alert]);

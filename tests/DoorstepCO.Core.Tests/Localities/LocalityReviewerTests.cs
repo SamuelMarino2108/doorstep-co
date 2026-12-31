@@ -33,15 +33,17 @@ public sealed class LocalityReviewerTests
     };
 
     [Theory]
-    [InlineData(null, "SUBA", Locality.Suba, LocalityAlerts.IncompleteAddress)]
-    [InlineData("", "SUBA", Locality.Suba, LocalityAlerts.IncompleteAddress)]
-    [InlineData("frente al parque", "SUBA", Locality.Suba, LocalityAlerts.IncompleteAddress)]
-    [InlineData("Carrera 200 # 399", "SUBA", Locality.Suba, LocalityAlerts.IncompleteAddress)]
-    [InlineData("Carrera 200 # 300-10, Soacha", "BOGOTA", null, LocalityAlerts.OtherMunicipality)]
-    [InlineData("Carrera 200 # 300-10", "Soacha", null, LocalityAlerts.OtherMunicipality)]
+    [InlineData(null, "SUBA", "SUBA", LocalityAlerts.IncompleteAddress)]
+    [InlineData("", "SUBA", "SUBA", LocalityAlerts.IncompleteAddress)]
+    [InlineData("frente al parque", "SUBA", "SUBA", LocalityAlerts.IncompleteAddress)]
+    [InlineData("Carrera 200 # 399", "SUBA", "SUBA", LocalityAlerts.IncompleteAddress)]
+    [InlineData("Carrera 200 # 300-10, Soacha", "BOGOTA", "SOACHA", LocalityAlerts.OtherMunicipality)]
+    [InlineData("Carrera 200 # 300-10", "Soacha", "SOACHA", LocalityAlerts.OtherMunicipality)]
+    [InlineData("Carrera 200 # 300-10, Chía", "SUBA", "BOGOTA", LocalityAlerts.OtherMunicipality)]
+    [InlineData("Carrera 200 # 300-10, Usme", "SUBA", "SUBA", LocalityAlerts.LocalityMismatch)]
     [InlineData("Carrera 200 # 300-10", "USME", null, LocalityAlerts.CheckQuadrant)]
-    [InlineData("Carrera 200 # 300-10 Antonio Nariño", "BOGOTA", null, LocalityAlerts.LocalityMismatch)]
-    [InlineData("Carrera 200 # 300-30", "BOGOTA", Locality.Bosa, LocalityAlerts.LocalityBoundary)]
+    [InlineData("Carrera 200 # 300-10 Antonio Nariño", "BOGOTA", "SUBA", LocalityAlerts.LocalityMismatch)]
+    [InlineData("Carrera 200 # 300-30", "BOGOTA", "BOSA", LocalityAlerts.LocalityBoundary)]
     [InlineData("Carrera 200 # 300-30", "BOSA", null, LocalityAlerts.LocalityBoundary)]
     [InlineData("Carrera 200 # 300-30", "SUBA", null, LocalityAlerts.LocalityBoundary)]
     [InlineData("Carrera 200 # 300-10", "Suba", null, null)]
@@ -53,26 +55,26 @@ public sealed class LocalityReviewerTests
     [InlineData("Carrera 200 # 300-10 cerca avenida Kennedy", "SUBA", null, null)]
     [InlineData("Carrera 200 # 300-10 frente a la Av. Ciudad de Cali", "SUBA", null, null)]
     [InlineData("Carrera 200 # 300-10 vía La Calera", "SUBA", null, null)]
-    [InlineData("Carrera 200 # 300-10 cerca avenida Kennedy, Kennedy", "SUBA", null, LocalityAlerts.LocalityMismatch)]
-    [InlineData("Soacha, Carrera 200 # 300-10", "BOGOTA", null, LocalityAlerts.OtherMunicipality)]
-    [InlineData("Conjunto El Roble Soacha Carrera 200 # 300-10", "BOGOTA", null, LocalityAlerts.OtherMunicipality)]
-    [InlineData("Usme, Carrera 200 # 300-10", "BOGOTA", null, LocalityAlerts.LocalityMismatch)]
-    [InlineData("Suba, Carrera 200 # 300-10", "BOGOTA", Locality.Suba, null)]
-    [InlineData("Centro Comercial Santafé Carrera 200 # 300-10", "BOGOTA", Locality.Suba, null)]
-    [InlineData("CC Santafé Carrera 200 # 300-10", "BOGOTA", Locality.Suba, null)]
-    [InlineData("Carrera 200 # 300-10", "BOGOTA", Locality.Suba, null)]
-    [InlineData("Carrera 200 # 300-10", "", Locality.Suba, null)]
-    [InlineData("Carrera 200 # 300-10", "KENNEDY", Locality.Suba, LocalityAlerts.DifferentLocality)]
-    [InlineData("Carrera 200 # 300-40", "BOGOTA", Locality.Usme, LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 200 # 300-10 cerca avenida Kennedy, Kennedy", "SUBA", "SUBA", LocalityAlerts.LocalityMismatch)]
+    [InlineData("Soacha, Carrera 200 # 300-10", "BOGOTA", "SOACHA", LocalityAlerts.OtherMunicipality)]
+    [InlineData("Conjunto El Roble Soacha Carrera 200 # 300-10", "BOGOTA", "SOACHA", LocalityAlerts.OtherMunicipality)]
+    [InlineData("Usme, Carrera 200 # 300-10", "BOGOTA", "SUBA", LocalityAlerts.LocalityMismatch)]
+    [InlineData("Suba, Carrera 200 # 300-10", "BOGOTA", "SUBA", null)]
+    [InlineData("Centro Comercial Santafé Carrera 200 # 300-10", "BOGOTA", "SUBA", null)]
+    [InlineData("CC Santafé Carrera 200 # 300-10", "BOGOTA", "SUBA", null)]
+    [InlineData("Carrera 200 # 300-10", "BOGOTA", "SUBA", null)]
+    [InlineData("Carrera 200 # 300-10", "", "SUBA", null)]
+    [InlineData("Carrera 200 # 300-10", "KENNEDY", "SUBA", LocalityAlerts.DifferentLocality)]
+    [InlineData("Carrera 200 # 300-40", "BOGOTA", "USME", LocalityAlerts.CheckQuadrant)]
     [InlineData("Carrera 200 # 300-40", "USME", null, LocalityAlerts.CheckQuadrant)]
-    [InlineData("Carrera 200 # 300-18", "BOGOTA", Locality.Usaquen, LocalityAlerts.PlateNotFound)]
+    [InlineData("Carrera 200 # 300-18", "BOGOTA", "USAQUEN", LocalityAlerts.PlateNotFound)]
     [InlineData("Carrera 200 # 300-18", "USAQUEN", null, LocalityAlerts.PlateNotFound)]
-    [InlineData("Carrera 200 # 300-50", "BOGOTA", Locality.Bosa, LocalityAlerts.PlateNotFound)]
-    [InlineData("Carrera 200 # 300-90 Este", "BOSA", Locality.Bosa, LocalityAlerts.AddressNotFound)]
-    [InlineData("Carrera 200 # 301-10", "SUBA", Locality.Suba, LocalityAlerts.AddressNotFound)]
-    [InlineData("Avenida Inventada # 300-10", "SUBA", Locality.Suba, LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 200 # 300-50", "BOGOTA", "BOSA", LocalityAlerts.PlateNotFound)]
+    [InlineData("Carrera 200 # 300-90 Este", "BOSA", "BOSA", LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 200 # 301-10", "SUBA", "SUBA", LocalityAlerts.AddressNotFound)]
+    [InlineData("Avenida Inventada # 300-10", "SUBA", "SUBA", LocalityAlerts.AddressNotFound)]
     public void Review_EachRule_ReturnsCorrectionAndAlert(
-        string? address, string written, Locality? correction, string? alert)
+        string? address, string written, string? correction, string? alert)
     {
         var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, written);
 
@@ -80,12 +82,12 @@ public sealed class LocalityReviewerTests
     }
 
     [Theory]
-    [InlineData("Carrera 200 # 300-16 Sur", Locality.Usme, LocalityAlerts.PlateNotFound)]
-    [InlineData("Carrera 200 Este # 300-50 Sur", Locality.SanCristobal, null)]
-    [InlineData("Carrera 200 Este # 300-16", Locality.SanCristobal, LocalityAlerts.CheckQuadrant)]
-    [InlineData("Carrera 200 Este # 300-40", Locality.SanCristobal, LocalityAlerts.CheckQuadrant)]
-    [InlineData("Carrera 200 Este # 300-50", Locality.SanCristobal, LocalityAlerts.CheckQuadrant)]
-    public void Review_WrittenQuadrant_IsNeverDropped(string address, Locality? correction, string? alert)
+    [InlineData("Carrera 200 # 300-16 Sur", "USME", LocalityAlerts.PlateNotFound)]
+    [InlineData("Carrera 200 Este # 300-50 Sur", "SAN CRISTOBAL", null)]
+    [InlineData("Carrera 200 Este # 300-16", "SAN CRISTOBAL", LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 200 Este # 300-40", "SAN CRISTOBAL", LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 200 Este # 300-50", "SAN CRISTOBAL", LocalityAlerts.CheckQuadrant)]
+    public void Review_WrittenQuadrant_IsNeverDropped(string address, string? correction, string? alert)
     {
         var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, "BOGOTA");
 
@@ -93,19 +95,19 @@ public sealed class LocalityReviewerTests
     }
 
     [Theory]
-    [InlineData("Carrera 200 # 301-10, Kennedy", "BOGOTA", Locality.Kennedy, LocalityAlerts.AddressNotFound)]
-    [InlineData("Carrera 200 # 301-10, Kennedy", "KENNEDY", Locality.Kennedy, LocalityAlerts.AddressNotFound)]
-    [InlineData("Carrera 200 # 301-10, Kennedy", "SUBA", null, LocalityAlerts.AddressNotFound)]
-    [InlineData("Carrera 200 # 301-10, Kennedy, Bosa", "BOGOTA", null, LocalityAlerts.AddressNotFound)]
-    [InlineData("Kennedy, Carrera 200 # 301-10", "BOGOTA", Locality.Kennedy, LocalityAlerts.AddressNotFound)]
-    [InlineData("Carrera 200 # 301-10 conjunto Los Robles, Kennedy", "", Locality.Kennedy, LocalityAlerts.AddressNotFound)]
-    [InlineData("Carrera 200 # 301-10, Kennedy", "Soacha", null, LocalityAlerts.OtherMunicipality)]
-    [InlineData("300 Calle 200 Sur 301F, Puente Aranda", "BOGOTA", Locality.PuenteAranda, LocalityAlerts.IncompleteAddress)]
-    [InlineData("Calle 200, Puente Aranda", "SUBA", null, LocalityAlerts.IncompleteAddress)]
-    [InlineData("Calle 200, Soacha", "SUBA", null, LocalityAlerts.IncompleteAddress)]
-    [InlineData("frente al parque", "BOGOTA", null, LocalityAlerts.IncompleteAddress)]
+    [InlineData("Carrera 200 # 301-10, Kennedy", "BOGOTA", "KENNEDY", LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 200 # 301-10, Kennedy", "KENNEDY", "KENNEDY", LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 200 # 301-10, Kennedy", "SUBA", "BOGOTA", LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 200 # 301-10, Kennedy, Bosa", "BOGOTA", "BOGOTA", LocalityAlerts.AddressNotFound)]
+    [InlineData("Kennedy, Carrera 200 # 301-10", "BOGOTA", "KENNEDY", LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 200 # 301-10 conjunto Los Robles, Kennedy", "", "KENNEDY", LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 200 # 301-10, Kennedy", "Soacha", "SOACHA", LocalityAlerts.OtherMunicipality)]
+    [InlineData("300 Calle 200 Sur 301F, Puente Aranda", "BOGOTA", "PUENTE ARANDA", LocalityAlerts.IncompleteAddress)]
+    [InlineData("Calle 200, Puente Aranda", "SUBA", "BOGOTA", LocalityAlerts.IncompleteAddress)]
+    [InlineData("Calle 200, Soacha", "SUBA", "SOACHA", LocalityAlerts.IncompleteAddress)]
+    [InlineData("frente al parque", "BOGOTA", "BOGOTA", LocalityAlerts.IncompleteAddress)]
     public void Review_AddressNotLocated_UsesTheOnlyWrittenLocality(
-        string address, string written, Locality? correction, string alert)
+        string address, string written, string? correction, string alert)
     {
         var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, written);
 
@@ -123,18 +125,18 @@ public sealed class LocalityReviewerTests
     {
         var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, "BOGOTA");
 
-        result.Should().Be(new LocalityAssignment(null, LocalityAlerts.AddressNotFound));
+        result.Should().Be(new LocalityAssignment("BOGOTA", LocalityAlerts.AddressNotFound));
     }
 
     [Theory]
-    [InlineData("Carrera 204 # 300-12", "BOGOTA", Locality.Usme, LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 204 # 300-12", "BOGOTA", "USME", LocalityAlerts.CheckQuadrant)]
     [InlineData("Carrera 204 # 300-12", "USME", null, LocalityAlerts.CheckQuadrant)]
-    [InlineData("Carrera 204 # 300-23", "BOGOTA", Locality.Tunjuelito, LocalityAlerts.CheckQuadrant)]
-    [InlineData("Carrera 204 # 300-12", "SUBA", Locality.Suba, LocalityAlerts.AddressNotFound)]
-    [InlineData("Carrera 204 Este # 300-12", "BOGOTA", null, LocalityAlerts.AddressNotFound)]
-    [InlineData("Carrera 205 # 300-12", "BOGOTA", null, LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 204 # 300-23", "BOGOTA", "TUNJUELITO", LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 204 # 300-12", "SUBA", "SUBA", LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 204 Este # 300-12", "BOGOTA", "BOGOTA", LocalityAlerts.AddressNotFound)]
+    [InlineData("Carrera 205 # 300-12", "BOGOTA", "BOGOTA", LocalityAlerts.AddressNotFound)]
     public void Review_BlockOnlyExistsWithAQuadrant_AssumesItWasForgotten(
-        string address, string written, Locality? correction, string alert)
+        string address, string written, string? correction, string alert)
     {
         var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, written);
 
@@ -142,10 +144,10 @@ public sealed class LocalityReviewerTests
     }
 
     [Theory]
-    [InlineData("Avenida 201 # 300-10", Locality.Fontibon, null)]
-    [InlineData("Avenida 202 # 300-12", Locality.Engativa, null)]
-    [InlineData("Avenida 202 # 300-14", null, LocalityAlerts.AddressNotFound)]
-    public void Review_PlainAvenida_UsesTheOnlyRoadThatExists(string address, Locality? correction, string? alert)
+    [InlineData("Avenida 201 # 300-10", "FONTIBON", null)]
+    [InlineData("Avenida 202 # 300-12", "ENGATIVA", null)]
+    [InlineData("Avenida 202 # 300-14", "BOGOTA", LocalityAlerts.AddressNotFound)]
+    public void Review_PlainAvenida_UsesTheOnlyRoadThatExists(string address, string? correction, string? alert)
     {
         var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, "BOGOTA");
 
@@ -153,10 +155,10 @@ public sealed class LocalityReviewerTests
     }
 
     [Theory]
-    [InlineData("KENNEDY", Locality.Bosa)]
-    [InlineData("BOGOTA", Locality.Bosa)]
+    [InlineData("KENNEDY", "BOSA")]
+    [InlineData("BOGOTA", "BOSA")]
     [InlineData("BOSA", null)]
-    public void Review_VerifiedAddress_WinsOverPlatesWithoutAlert(string written, Locality? correction)
+    public void Review_VerifiedAddress_WinsOverPlatesWithoutAlert(string written, string? correction)
     {
         var verified = new VerifiedAddresses([new("KR 200 300 10", Locality.Bosa)]);
 
@@ -166,19 +168,19 @@ public sealed class LocalityReviewerTests
     }
 
     [Theory]
-    [InlineData("Carrera 200 # 303-10", "BOGOTA", Locality.Suba)]
-    [InlineData("Carrera 200 # 303-10", "SUBA", Locality.Suba)]
-    [InlineData("Carrera 200 # 303-10", "BOSA", Locality.Bosa)]
-    [InlineData("Carrera 200 # 306C-10", "BOGOTA", Locality.Usaquen)]
-    [InlineData("Carrera 200 # 303-10 Sur", "BOGOTA", Locality.Usme)]
-    [InlineData("Carrera 200 # 318-10", "BOGOTA", null)]
-    [InlineData("Carrera 200 Este # 303-10", "BOGOTA", null)]
-    [InlineData("Carrera 203 # 300-10", "BOGOTA", Locality.Fontibon)]
-    [InlineData("Calle 303 # 200-10", "BOGOTA", Locality.Suba)]
-    [InlineData("Carrera 900 # 900-10", "BOGOTA", null)]
-    [InlineData("Avenida 303 # 200-10", "BOGOTA", Locality.Suba)]
+    [InlineData("Carrera 200 # 303-10", "BOGOTA", "SUBA")]
+    [InlineData("Carrera 200 # 303-10", "SUBA", "SUBA")]
+    [InlineData("Carrera 200 # 303-10", "BOSA", "BOSA")]
+    [InlineData("Carrera 200 # 306C-10", "BOGOTA", "USAQUEN")]
+    [InlineData("Carrera 200 # 303-10 Sur", "BOGOTA", "USME")]
+    [InlineData("Carrera 200 # 318-10", "BOGOTA", "BOGOTA")]
+    [InlineData("Carrera 200 Este # 303-10", "BOGOTA", "BOGOTA")]
+    [InlineData("Carrera 203 # 300-10", "BOGOTA", "FONTIBON")]
+    [InlineData("Calle 303 # 200-10", "BOGOTA", "SUBA")]
+    [InlineData("Carrera 900 # 900-10", "BOGOTA", "BOGOTA")]
+    [InlineData("Avenida 303 # 200-10", "BOGOTA", "SUBA")]
     public void Review_UnknownBlock_EstimatesFromTheClosestOneAndKeepsAlert(
-        string address, string written, Locality? correction)
+        string address, string written, string? correction)
     {
         var blocks = new Dictionary<string, IReadOnlyList<Block>>
         {
@@ -198,30 +200,33 @@ public sealed class LocalityReviewerTests
     }
 
     [Theory]
-    [InlineData("Carrera 206 con calle 300", "BOGOTA", Locality.Suba, LocalityAlerts.MissingPlate)]
-    [InlineData("Calle 300 con carrera 206", "", Locality.Suba, LocalityAlerts.MissingPlate)]
-    [InlineData("Carrera 206 con 300", "", Locality.Suba, LocalityAlerts.MissingPlate)]
-    [InlineData("Cra 206 y cll 300", "", Locality.Suba, LocalityAlerts.MissingPlate)]
-    [InlineData("Cra. 206 / Cll. 300", "", Locality.Suba, LocalityAlerts.MissingPlate)]
-    [InlineData("Carrera 206 # 300", "", Locality.Suba, LocalityAlerts.MissingPlate)]
-    [InlineData("Esquina carrera 206 con calle 300 apto 5", "", Locality.Suba, LocalityAlerts.MissingPlate)]
-    [InlineData("Carrera 206 esquina con calle 300, Bogotá", "", Locality.Suba, LocalityAlerts.MissingPlate)]
-    [InlineData("Avenida Caracas con calle 300", "", Locality.Chapinero, LocalityAlerts.MissingPlate)]
-    [InlineData("Calle 300 con avenida Caracas, Chapinero", "", Locality.Chapinero, LocalityAlerts.MissingPlate)]
-    [InlineData("Transversal 208 con calle 300", "", Locality.Bosa, LocalityAlerts.MissingPlate)]
-    [InlineData("Carrera 206 con calle 300", "SUBA", null, LocalityAlerts.MissingPlate)]
-    [InlineData("Carrera 206 con calle 300", "BOSA", Locality.Suba, LocalityAlerts.MissingPlate)]
-    [InlineData("Carrera 206 con calle 300, Kennedy", "", null, LocalityAlerts.LocalityMismatch)]
-    [InlineData("Carrera 206 con calle 300, Soacha", "", null, LocalityAlerts.OtherMunicipality)]
-    [InlineData("Carrera 207 con calle 300", "", Locality.Usaquen, LocalityAlerts.LocalityBoundary)]
-    [InlineData("Carrera 207 con calle 300, Suba", "", Locality.Suba, LocalityAlerts.LocalityBoundary)]
+    [InlineData("Carrera 206 con calle 300", "BOGOTA", "SUBA", null)]
+    [InlineData("Calle 300 con carrera 206", "", "SUBA", null)]
+    [InlineData("Carrera 206 con 300", "", "SUBA", null)]
+    [InlineData("Cra 206 y cll 300", "", "SUBA", null)]
+    [InlineData("Cra. 206 / Cll. 300", "", "SUBA", null)]
+    [InlineData("Carrera 206 # 300", "", "SUBA", null)]
+    [InlineData("Esquina carrera 206 con calle 300 apto 5", "", "SUBA", null)]
+    [InlineData("Carrera 206 esquina con calle 300, Bogotá", "", "SUBA", null)]
+    [InlineData("Avenida Caracas con calle 300", "", "CHAPINERO", null)]
+    [InlineData("Calle 300 con avenida Caracas, Chapinero", "", "CHAPINERO", null)]
+    [InlineData("Transversal 208 con calle 300", "", "BOSA", null)]
+    [InlineData("Carrera 206 con calle 300", "SUBA", null, null)]
+    [InlineData("Carrera 206 con calle 300", "BOSA", "SUBA", null)]
+    [InlineData("Carrera 206 con calle 300, Kennedy", "", "SUBA", LocalityAlerts.LocalityMismatch)]
+    [InlineData("Carrera 206 con calle 300, Soacha", "", "SOACHA", LocalityAlerts.OtherMunicipality)]
+    [InlineData("Carrera 207 con calle 300", "", "USAQUEN", LocalityAlerts.LocalityBoundary)]
+    [InlineData("Carrera 207 con calle 300, Kennedy", "", "USAQUEN", LocalityAlerts.LocalityMismatch)]
+    [InlineData("Carrera 207 con calle 300, Kennedy", "SUBA", "SUBA", LocalityAlerts.LocalityMismatch)]
+    [InlineData("Carrera 206 con calle 300, Chía", "", "BOGOTA", LocalityAlerts.OtherMunicipality)]
+    [InlineData("Carrera 207 con calle 300, Suba", "", "SUBA", LocalityAlerts.LocalityBoundary)]
     [InlineData("Carrera 207 con calle 300", "SUBA", null, LocalityAlerts.LocalityBoundary)]
-    [InlineData("Carrera 207 con calle 300", "BOSA", null, LocalityAlerts.LocalityBoundary)]
+    [InlineData("Carrera 207 con calle 300", "BOSA", "USAQUEN", LocalityAlerts.LocalityBoundary)]
     [InlineData("Carrera 200 con calle 300", "USME", null, LocalityAlerts.CheckQuadrant)]
-    [InlineData("Carrera 200 con calle 300 sur", "", Locality.Usme, LocalityAlerts.MissingPlate)]
-    [InlineData("Carrera 204 con calle 300", "", Locality.Usme, LocalityAlerts.CheckQuadrant)]
+    [InlineData("Carrera 200 con calle 300 sur", "", "USME", null)]
+    [InlineData("Carrera 204 con calle 300", "", "USME", LocalityAlerts.CheckQuadrant)]
     public void Review_CrossingWithoutPlate_UsesItsPlates(
-        string address, string written, Locality? correction, string alert)
+        string address, string written, string? correction, string? alert)
     {
         var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, written);
 
@@ -241,11 +246,11 @@ public sealed class LocalityReviewerTests
     {
         var result = new LocalityReviewer(FindPlates, FindBlocks).Review(address, "BOGOTA");
 
-        result.Should().Be(new LocalityAssignment(null, LocalityAlerts.IncompleteAddress));
+        result.Should().Be(new LocalityAssignment("BOGOTA", LocalityAlerts.IncompleteAddress));
     }
 
     [Fact]
-    public void LocalityAlerts_Texts_AreTheNineAgreedOnes()
+    public void LocalityAlerts_Texts_AreTheEightAgreedOnes()
     {
         var texts = typeof(LocalityAlerts)
             .GetFields(BindingFlags.Public | BindingFlags.Static)
@@ -253,8 +258,7 @@ public sealed class LocalityReviewerTests
 
         texts.Should().BeEquivalentTo(
             "Dirección incompleta", "Otro municipio", "Revisar Sur o Este", "Localidad no coincide",
-            "Límite de localidad", "Otra localidad", "Placa no encontrada", "Dirección no encontrada",
-            "Falta la placa");
+            "Límite de localidad", "Otra localidad", "Placa no encontrada", "Dirección no encontrada");
     }
 
     private static IReadOnlyList<Plate> FindPlates(string road, string cross) =>

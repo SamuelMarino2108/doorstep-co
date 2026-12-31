@@ -23,6 +23,7 @@ internal static class IssuePenalties
         IssueCode.CorrectedTypo => 0.1,
         IssueCode.RoadNumberOutOfRange => 0.3,
         IssueCode.DoubleLetterRoad => 0.3,
+        IssueCode.JoinedPlateNumber => 0.2,
         IssueCode.NonStandardAddress => 0.8,
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),
     };

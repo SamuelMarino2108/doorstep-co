@@ -18,4 +18,10 @@ internal sealed record ParseOutcome(
     /// The normalized words before the address that were not recognized, separated by spaces.
     /// </summary>
     public string TextBefore { get; init; } = string.Empty;
+
+    /// <summary>
+    /// The digits as written when the crossing road and the plate number were together ("8012"), or
+    /// <see langword="null"/>.
+    /// </summary>
+    public string? JoinedPlate { get; init; }
 }

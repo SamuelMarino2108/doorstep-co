@@ -7,6 +7,12 @@ namespace DoorstepCO.Core.Localities;
 /// </summary>
 public static class LocalityNames
 {
+    /// <summary>Written instead of a locality when it is not known.</summary>
+    public const string Bogota = "BOGOTA";
+
+    /// <summary>Written instead of a locality when the address is in Soacha, a neighboring municipality.</summary>
+    public const string Soacha = "SOACHA";
+
     private static readonly (Locality Locality, string Name)[] _names =
     [
         (Locality.Usaquen, "USAQUEN"),

@@ -6,9 +6,11 @@ namespace DoorstepCO.Core.Localities;
 /// </summary>
 internal static class MunicipalityKeywords
 {
+    private const string Soacha = "soacha";
+
     private static readonly string[] _municipalities =
     [
-        "soacha",
+        Soacha,
         "chia",
         "cajica",
         "cota",
@@ -45,4 +47,9 @@ internal static class MunicipalityKeywords
     /// </summary>
     public static bool AppearIn(string normalizedText) =>
         _municipalities.Any(municipality => TokenPhrases.NamesPlace(normalizedText, municipality));
+
+    /// <summary>
+    /// Whether a text of normalized tokens separated by spaces names Soacha.
+    /// </summary>
+    public static bool IsSoachaIn(string normalizedText) => TokenPhrases.NamesPlace(normalizedText, Soacha);
 }
