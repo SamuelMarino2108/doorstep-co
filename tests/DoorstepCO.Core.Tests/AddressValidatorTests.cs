@@ -72,6 +72,7 @@ public sealed class AddressValidatorTests
         var result = AddressValidator.Validate("calle 59 # 80-12 frente al parque");
 
         result.Issues.Single().Message.Should().Contain("\"frente al parque\"");
+        result.Issues.Single().Detail.Should().Be("frente al parque");
     }
 
     [Theory]
@@ -108,6 +109,7 @@ public sealed class AddressValidatorTests
         result.Confidence.Should().Be(0.9);
         result.Issues.Select(issue => issue.Code).Should().Equal(IssueCode.CorrectedTypo);
         result.Issues.Single().Message.Should().Contain("\"carrerra\"");
+        result.Issues.Single().Detail.Should().Be("carrerra");
     }
 
     [Fact]
@@ -268,6 +270,29 @@ public sealed class AddressValidatorTests
     {
         AddressValidator.Validate(input).Issues.Select(issue => issue.Code)
             .Should().NotContain(IssueCode.RoadNumberOutOfRange);
+    }
+
+    [Theory]
+    [InlineData("calle 44ae # 52-10")]
+    [InlineData("calle 44 ae # 52-10")]
+    [InlineData("carrera 50 # 33aa-19")]
+    [InlineData("calle 59 ab bis # 80aa-12")]
+    public void Validate_RoadOrCrossWithTwoLetters_ReturnsSingleDoubleLetterRoadIssue(string input)
+    {
+        var result = AddressValidator.Validate(input);
+
+        result.Address.Should().NotBeNull();
+        result.Confidence.Should().Be(0.7);
+        result.Issues.Select(issue => issue.Code).Should().Equal(IssueCode.DoubleLetterRoad);
+    }
+
+    [Theory]
+    [InlineData("calle 44a # 52b-10")]
+    [InlineData("carrera 42f bis a # 80-12")]
+    [InlineData("calle 59 a sur # 80 b este-12")]
+    public void Validate_RoadWithOneLetter_ReturnsNoIssues(string input)
+    {
+        AddressValidator.Validate(input).Issues.Should().BeEmpty();
     }
 
     [Fact]

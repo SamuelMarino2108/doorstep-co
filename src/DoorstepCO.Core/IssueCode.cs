@@ -59,4 +59,9 @@ public enum IssueCode
     /// "CC El Roble Calle 59 # 80-12".
     /// </summary>
     TextBeforeAddress,
+
+    /// <summary>
+    /// The road or the crossing road has two letters, e.g. "Calle 44AE # 52-10". Bogotá has no such roads.
+    /// </summary>
+    DoubleLetterRoad,
 }

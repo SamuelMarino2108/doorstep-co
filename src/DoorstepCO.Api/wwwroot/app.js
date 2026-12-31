@@ -4,16 +4,16 @@ const issueTexts = {
     Empty: () => "La dirección está vacía.",
     Unparseable: () => "No se reconoce como una dirección urbana (tipo de vía, número, cruce y placa).",
     RuralAddress: () => "Parece una dirección rural (vereda, finca, km…) y no sigue la nomenclatura urbana.",
-    UnrecognizedText: (message) => {
-        const detail = message.match(/"(.*)"$/);
-        return detail
-            ? `Se ignoró un texto que no se reconoce: «${detail[1]}».`
-            : "Se ignoró un texto que no se reconoce.";
-    },
-    TextBeforeAddress: (message) => `Hay un texto antes de la dirección: «${message.match(/"(.*)"$/)?.[1] ?? ""}».`,
+    UnrecognizedText: (detail) => `No se reconoce un texto y se dejó al final: «${detail}».`,
+    TextBeforeAddress: (detail) => `Hay un texto antes de la dirección y se dejó al final: «${detail}».`,
     ZeroNumber: () => "La vía, el cruce o la placa es 0.",
     PlateNumberOutOfRange: () => "El número de placa es demasiado alto.",
     NamedRoad: () => "La vía está escrita por su nombre y no se conoce su número oficial. Revisa que exista.",
+    IncompleteComplement: (detail) => `Falta el valor de un complemento o no se reconoce: «${detail}».`,
+    CorrectedTypo: (detail) => `El tipo de vía parecía mal escrito y se corrigió: «${detail}».`,
+    RoadNumberOutOfRange: () => "El número de la vía o del cruce es mayor que los de Bogotá (calle 245, carrera 160).",
+    NonStandardAddress: () => "No tiene vía, solo complementos, y no sigue la nomenclatura urbana.",
+    DoubleLetterRoad: () => "La vía o el cruce tiene dos letras, y en Bogotá no existen vías así. Revisa cuál es la correcta.",
 };
 
 const severeIssues = new Set(["Empty", "Unparseable", "RuralAddress"]);
@@ -166,7 +166,7 @@ function renderResult(result) {
     issues.replaceChildren(...result.issues.map((issue) => {
         const item = document.createElement("li");
         const text = issueTexts[issue.code];
-        item.textContent = text ? text(issue.message) : issue.message;
+        item.textContent = text ? text(issue.detail) : issue.message;
         item.classList.toggle("severe", severeIssues.has(issue.code));
         return item;
     }));
@@ -227,7 +227,7 @@ function componentsOf(address) {
 }
 
 function formatRoad(road) {
-    const parts = [road.name ?? `${road.number}${road.letter ?? ""}`];
+    const parts = [road.name ?? `${road.number}${road.letter ?? ""}${road.secondLetter ?? ""}`];
     if (road.isBis) {
         parts.push(road.bisLetter ? `BIS ${road.bisLetter}` : "BIS");
     }
