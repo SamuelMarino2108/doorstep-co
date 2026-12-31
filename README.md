@@ -225,6 +225,8 @@ estimate from the closest block.
 An address with only two roads (`Calle 100 con carrera 15`, `Calle 59 # 80`) gets the locality of the plates at their
 crossing, without an alert.
 
+A row without address or locality gets `BOGOTA` and `Dirección incompleta`, unless it has no data at all.
+
 For `Dirección incompleta` and `Dirección no encontrada`, the written locality is the only one named in the `LOCALIDAD`
 column or in the address. If two different ones are named, `ARREGLO` is `BOGOTA`. Names of roads, buildings and
 neighborhoods ("avenida Suba", "barrio Kennedy") do not count.

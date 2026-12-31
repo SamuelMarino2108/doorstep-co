@@ -34,14 +34,14 @@ public sealed class LocalityEndpointTests : IDisposable
     [Fact]
     public async Task PostLocalitiesBatch_CsvFile_AppendsCorrectionAndAlert()
     {
-        var csv = "ID;DIRECCION;LOCALIDAD\n1;cra 200 # 300a-10;BOGOTA\n2;cra 200 # 300a-12;Suba\n3;;\n";
+        var csv = "ID;DIRECCION;LOCALIDAD\n1;cra 200 # 300a-10;BOGOTA\n2;cra 200 # 300a-12;Suba\n3;;\n;;\n";
 
         var response = await CreateClient().PostAsync("/localities/batch", Upload("pedidos.csv", csv));
 
         response.Content.Headers.ContentDisposition!.FileNameStar.Should().Be("pedidos-localidades.csv");
         (await response.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Should().Be(
             "ID;DIRECCION;LOCALIDAD;ARREGLO;ALERTAS\r\n1;cra 200 # 300a-10;BOGOTA;SUBA;\r\n"
-            + "2;cra 200 # 300a-12;Suba;;Placa no encontrada\r\n3;;;;\r\n");
+            + "2;cra 200 # 300a-12;Suba;;Placa no encontrada\r\n3;;;BOGOTA;Dirección incompleta\r\n;;;;\r\n");
     }
 
     [Fact]
@@ -81,11 +81,11 @@ public sealed class LocalityEndpointTests : IDisposable
         var response = await CreateClient().PostAsync("/localities/batch", Upload("pedidos.csv", csv));
 
         response.Headers.GetValues("X-Batch-Summary").Single().Should()
-            .Contain("\"rows\":3,\"cleanRows\":1").And.Contain("\"count\":1,\"firstRows\":[3]");
+            .Contain("\"rows\":4,\"cleanRows\":1").And.Contain("\"count\":1,\"firstRows\":[3]");
         (await response.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Should().Be(
             "DIRECCION;ID;LOCALIDAD;ALERTAS\r\ncra 200 # 300a-10;1;SUBA;\r\n"
             + "cra 200 # 300a-12;2;SUBA;Placa no encontrada\r\n"
-            + "cra 200 # 999-1;3;BOGOTA;Dirección no encontrada\r\n;4;;\r\n");
+            + "cra 200 # 999-1;3;BOGOTA;Dirección no encontrada\r\n;4;BOGOTA;Dirección incompleta\r\n");
     }
 
     [Fact]
@@ -107,6 +107,28 @@ public sealed class LocalityEndpointTests : IDisposable
             .Should().Equal("DIRECCION", "LOCALIDAD", "ALERTAS");
         result.Row(2).CellsUsed().Select(cell => cell.GetString())
             .Should().Equal("cra 200 # 300a-10", "SUBA");
+    }
+
+    [Fact]
+    public async Task PostLocalitiesBatch_ExcelRowWithoutAddress_IsBogotaOnlyWhenItHasData()
+    {
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.AddWorksheet("Pedidos");
+        sheet.Cell(1, 1).InsertData(new object[] { new object[] { "DIRECCION", "CLIENTE", "RUTA" } });
+        sheet.Cell(2, 2).Value = "Cliente 1";
+        sheet.Cell(3, 3).FormulaA1 = "1+1";
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+
+        var response = await CreateClient().PostAsync(
+            "/localities/batch", Upload("pedidos.xlsx", stream.ToArray()));
+
+        using var output = new XLWorkbook(await response.Content.ReadAsStreamAsync());
+        var result = output.Worksheet(1);
+        result.Cell(2, 4).GetString().Should().Be("BOGOTA");
+        result.Cell(2, 5).GetString().Should().Be("Dirección incompleta");
+        result.Cell(3, 4).IsEmpty().Should().BeTrue();
+        result.Cell(3, 5).IsEmpty().Should().BeTrue();
     }
 
     [Theory]

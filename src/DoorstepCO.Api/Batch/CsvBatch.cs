@@ -36,7 +36,9 @@ internal static class CsvBatch
             }
 
             string[] cells = [.. rows[i], .. Padding(header.Count - rows[i].Count)];
-            var result = process.Evaluate([.. inputColumns.Select(column => cells[column])]);
+            var result = cells.All(string.IsNullOrWhiteSpace)
+                ? RowResult.Blank(process.ResultHeaders.Count)
+                : process.Evaluate([.. inputColumns.Select(column => cells[column])]);
             output.Add([.. cells, .. result.Cells.Select(FormatCell)]);
             results.Add((i + 1, result));
         }
