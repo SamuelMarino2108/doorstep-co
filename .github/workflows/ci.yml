@@ -39,3 +39,36 @@ jobs:
 
       - name: Build image
         run: docker build --tag doorstep-co-api .
+
+  windows-app:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Publish app
+        run: dotnet publish src/DoorstepCO.Api --configuration Release -p:DesktopApp=true --output artifacts/desktop
+
+      # The file runs alone in another folder, as it does on a person's computer.
+      - name: Check that it opens and answers
+        shell: pwsh
+        run: |
+          $folder = New-Item -ItemType Directory "$env:RUNNER_TEMP/desktop app"
+          Copy-Item artifacts/desktop/DoorstepCO.Api.exe $folder
+          $app = Start-Process "$folder/DoorstepCO.Api.exe" -PassThru
+          $url = 'http://127.0.0.1:5132'
+          $retry = @{ MaximumRetryCount = 30; RetryIntervalSec = 2 }
+          $features = Invoke-RestMethod "$url/features" @retry
+          if (-not $features.verifiedAddresses) { throw 'The verified addresses are off.' }
+          $page = Invoke-WebRequest "$url/"
+          if ($page.Content -notmatch 'Doorstep') { throw 'The web UI did not open.' }
+          $body = @{ address = 'calle 80 # 69-70' } | ConvertTo-Json
+          $result = Invoke-RestMethod "$url/localities" -Method Post -ContentType 'application/json' -Body $body
+          if ($result.correction -ne 'ENGATIVA') { throw "Unexpected locality '$($result.correction)'." }
+          Stop-Process -Id $app.Id
