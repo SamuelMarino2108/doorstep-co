@@ -19,6 +19,23 @@
     <ProjectReference Include="..\DoorstepCO.Core\DoorstepCO.Core.csproj" />
   </ItemGroup>
 
+  <!-- Publishing with -p:DesktopApp=true leaves one Windows file that opens with a double click, without installing .NET. -->
+  <PropertyGroup Condition="'$(DesktopApp)' == 'true'">
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(DesktopApp)' == 'true'">
+    <RuntimeHostConfigurationOption Include="DoorstepCO.DesktopApp" Value="true" />
+    <!-- Static web files are never bundled in the single file, so here the web UI goes in as plain files. -->
+    <Content Remove="wwwroot/**" />
+    <None Include="wwwroot/**" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <PropertyGroup>
     <PlatesArchive>$(MSBuildProjectDirectory)/Data/placas.zip</PlatesArchive>
     <PlatesDirectory>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)plates/</PlatesDirectory>

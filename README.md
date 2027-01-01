@@ -105,6 +105,16 @@ docker run --rm -p 8080:8080 doorstep-co-api
 
 The API listens on http://localhost:8080.
 
+### Windows app
+
+```bash
+dotnet publish src/DoorstepCO.Api --configuration Release -p:DesktopApp=true --output artifacts/desktop
+```
+
+Only `DoorstepCO.Api.exe` is needed: it runs on 64-bit Windows without .NET or an installer. A double click opens the
+web UI in the browser; closing its window stops it. Only that computer can reach it, and it turns on the
+[verified addresses](#verified-addresses), which stay in their own folder when the `.exe` is replaced by a newer one.
+
 | Path | Description |
 |---|---|
 | `/` | Web UI: find the locality of one address, normalize it, or upload a file |

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DoorstepCO.Api;
 using DoorstepCO.Api.Batch;
+using DoorstepCO.Api.Desktop;
 using DoorstepCO.Api.Localities;
 using DoorstepCO.Core;
 using DoorstepCO.Core.Localities;
@@ -11,7 +12,31 @@ using Microsoft.AspNetCore.Mvc;
 const string summaryHeader = "X-Batch-Summary";
 var summaryJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
-var builder = WebApplication.CreateBuilder(args);
+string? desktopUrl = null;
+if (DesktopApp.IsEnabled)
+{
+    Console.Title = DesktopTexts.Title;
+    Console.WriteLine(DesktopTexts.Starting);
+    desktopUrl = DesktopApp.UrlFor(DesktopApp.DefaultPort);
+    if (await DesktopApp.IsRunningAsync(desktopUrl))
+    {
+        Console.WriteLine(DesktopTexts.AlreadyRunning);
+        DesktopApp.OpenBrowser(desktopUrl);
+        return;
+    }
+
+    desktopUrl = DesktopApp.UrlFor(DesktopApp.FindPort(DesktopApp.DefaultPort));
+}
+
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = desktopUrl is null ? null : AppContext.BaseDirectory,
+});
+if (desktopUrl is not null)
+{
+    DesktopApp.Configure(builder, desktopUrl);
+}
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -91,6 +116,15 @@ app.MapGet("/features", () => Results.Ok(new { VerifiedAddresses = verifiedAddre
 if (verifiedAddresses is not null)
 {
     app.MapVerifiedAddresses(verifiedAddresses);
+}
+
+if (desktopUrl is not null)
+{
+    app.Lifetime.ApplicationStarted.Register(() =>
+    {
+        Console.WriteLine(DesktopTexts.Running(desktopUrl));
+        DesktopApp.OpenBrowser(desktopUrl);
+    });
 }
 
 app.Run();
