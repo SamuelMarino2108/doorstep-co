@@ -63,8 +63,11 @@ jobs:
           Copy-Item artifacts/desktop/DoorstepCO.Api.exe $folder
           $app = Start-Process "$folder/DoorstepCO.Api.exe" -PassThru
           $url = 'http://127.0.0.1:5132'
-          $retry = @{ MaximumRetryCount = 30; RetryIntervalSec = 2 }
-          $features = Invoke-RestMethod "$url/features" @retry
+          $features = $null
+          for ($i = 0; $i -lt 30 -and -not $features; $i++) {
+            Start-Sleep -Seconds 2
+            try { $features = Invoke-RestMethod "$url/features" } catch { Write-Host 'Waiting for the app...' }
+          }
           if (-not $features.verifiedAddresses) { throw 'The verified addresses are off.' }
           $page = Invoke-WebRequest "$url/"
           if ($page.Content -notmatch 'Doorstep') { throw 'The web UI did not open.' }
